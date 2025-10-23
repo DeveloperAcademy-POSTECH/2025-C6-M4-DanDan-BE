@@ -1,0 +1,17 @@
+{
+  "name": "Ch6-DANDAN-BE-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "implicitDependencies": ["Ch6-DANDAN-BE"],
+  "projectType": "application",
+  "targets": {
+    "e2e": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{e2eProjectRoot}"],
+      "options": {
+        "jestConfig": "apps/Ch6-DANDAN-BE-e2e/jest.config.ts",
+        "passWithNoTests": true
+      },
+      "dependsOn": ["Ch6-DANDAN-BE:build", "Ch6-DANDAN-BE:serve"]
+    }
+  }
+}
