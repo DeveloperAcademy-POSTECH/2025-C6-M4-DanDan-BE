@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# 변경된 파일들에 대해 lint와 포맷팅 자동 실행
+pnpm run lint:staged

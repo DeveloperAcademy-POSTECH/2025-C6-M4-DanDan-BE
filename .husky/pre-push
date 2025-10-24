@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🚀 Running pre-push checks for Ch6-DANDAN-BE..."
+
+# Nx로 해당 프로젝트 빌드 확인
+echo "📦 Building project..."
+nx build Ch6-DANDAN-BE
+
+# 테스트 실행 (선택사항)
+# echo "🧪 Running tests..."
+# nx test Ch6-DANDAN-BE --passWithNoTests
+
+echo "✅ All checks passed! Ready to push."
