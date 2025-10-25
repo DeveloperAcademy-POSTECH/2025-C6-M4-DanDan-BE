@@ -45,7 +45,7 @@ Thumbs.db
 
 # env
 .env
-.env.**
+.env.*
 .env.development
 .env.production
 .env.test
