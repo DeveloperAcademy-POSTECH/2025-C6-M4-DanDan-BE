@@ -1,4 +1,5 @@
 import {
+	DeleteObjectCommand,
 	HeadObjectCommand,
 	PutObjectCommand,
 	S3Client,
