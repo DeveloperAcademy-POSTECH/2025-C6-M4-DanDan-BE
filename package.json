@@ -17,7 +17,8 @@
 	},
 	"lint-staged": {
 		"apps/Ch6-DANDAN-BE/**/*.{ts,js}": [
-			"biome check --write"
+			"biome check --write",
+			"biome lint --write"
 		]
 	},
 	"private": true,
