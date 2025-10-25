@@ -11,6 +11,9 @@ import databaseConfig, {
 	DATABASE_CONFIG_KEY,
 	databaseEnvValidationSchema,
 } from "@config/database.config";
+import storageConfig, {
+	storageValidationSchema,
+} from "@config/file-storage.config";
 import { jwtEnvValidationSchema } from "@config/jwt.config";
 import LoggerConfig, { LOGGER_CONFIG_KEY } from "@config/logger.config";
 import redisConfig, {
@@ -33,6 +36,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
+import { StorageModule } from "@/storage/storage.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -41,7 +45,13 @@ import { AppService } from "./app.service";
 		// Config
 		ConfigModule.forRoot({
 			isGlobal: true,
-			load: [appConfig, databaseConfig, redisConfig, LoggerConfig],
+			load: [
+				appConfig,
+				databaseConfig,
+				redisConfig,
+				LoggerConfig,
+				storageConfig,
+			],
 			envFilePath: [
 				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
 			],
@@ -49,7 +59,8 @@ import { AppService } from "./app.service";
 				.concat(appEnvValidationSchema)
 				.concat(databaseEnvValidationSchema)
 				.concat(redisEnvValidationSchema)
-				.concat(jwtEnvValidationSchema),
+				.concat(jwtEnvValidationSchema)
+				.concat(storageValidationSchema),
 			validationOptions: {
 				abortEarly: false,
 				allowUnknown: true,
@@ -128,6 +139,7 @@ import { AppService } from "./app.service";
 		}),
 
 		// Business Modules
+		StorageModule,
 		HealthModule,
 	],
 	controllers: [AppController],

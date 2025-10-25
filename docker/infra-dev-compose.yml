@@ -54,6 +54,41 @@ services:
       retries: 10
       start_period: 30s
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: dandan-seaweedfs-dev
+    # SeaweedFS는 S3 키를 s3.json에 설정해야 합니다. 아래 볼륨을 참고하세요.
+    command: >-
+      server
+      -dir=/data
+      -ip=seaweedfs
+      -filer
+      -s3
+      -s3.config=/etc/seaweedfs/s3.json
+      -s3.port=9000
+      -volume.port=8080
+      -master.port=9333
+    volumes:
+      - seaweedfs-dev-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "127.0.0.1:9000:9000" # S3 Gateway
+      - "127.0.0.1:8888:8888" # Filer (옵션)
+      - "127.0.0.1:9333:9333" # Master (헬스체크용)
+      - "127.0.0.1:8088:8088" # Volume (옵션)
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:9333/cluster/status" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+
 networks:
   dandan-network:
     external: true
@@ -62,4 +97,6 @@ volumes:
   postgres-dev-data:
     driver: local
   redis-dev-data:
+    driver: local
+  seaweedfs-dev-data:
     driver: local

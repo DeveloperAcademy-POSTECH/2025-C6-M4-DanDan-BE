@@ -1,0 +1,11 @@
+{
+	"identities": [
+		{
+			"name": "dev",
+			"credentials": [
+				{ "accessKey": "SeaweedFS_dev", "secretKey": "SeaweedFS_dev_secret" }
+			],
+			"actions": ["Admin", "Read", "Write", "List"]
+		}
+	]
+}
