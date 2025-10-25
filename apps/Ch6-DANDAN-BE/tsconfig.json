@@ -1,16 +1,32 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.app.json"
-    },
-    {
-      "path": "./tsconfig.spec.json"
-    }
-  ],
-  "compilerOptions": {
-    "esModuleInterop": true
-  }
+	"extends": "../../tsconfig.base.json",
+	"files": [],
+	"include": [],
+	"references": [
+		{
+			"path": "./tsconfig.app.json"
+		},
+		{
+			"path": "./tsconfig.spec.json"
+		}
+	],
+	"compilerOptions": {
+		"emitDecoratorMetadata": true,
+		"experimentalDecorators": true,
+		"esModuleInterop": true,
+		"baseUrl": ".",
+		"paths": {
+			"@/*": ["src/*"],
+			"@auth/*": ["src/auth/*"],
+			"@health/*": ["src/health/*"],
+			"@database/*": ["src/database/*"],
+			"@config/*": ["src/config/*"],
+			"@shared/*": ["src/shared/*"],
+			"@common/*": ["src/common/*"],
+			"@entity/*": ["src/entity/*"],
+			"@env/*": ["src/env/*"],
+			"@migration/*": ["src/migration/*"],
+			"@user/*": ["src/user/*"]
+		}
+	}
 }

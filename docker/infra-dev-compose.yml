@@ -1,0 +1,65 @@
+#cd docker
+# docker network create dandan-network
+#docker compose -f infra-dev-compose.yml --env-file ../.env.development up -d
+#docker compose -f infra-dev-compose.yml --env-file ../.env.development down -v
+# ( -v  --> 내리면서 완전 초기화)
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: dandan-postgres-dev
+    env_file:
+      - ../.env.development
+    environment:
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      POSTGRES_USER: ${DB_USERNAME} # .env.development에 DB_USERNAME=... 있어야 함
+      POSTGRES_PASSWORD: ${DB_PASSWORD} # DB_PASSWORD=...
+      POSTGRES_DB: ${DB_DATABASE} # DB_DATABASE=...
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d/
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    container_name: dandan-redis-dev
+    env_file:
+      - ../.env.development
+    command: sh -c 'redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"'
+    volumes:
+      - redis-dev-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" ping | grep -q PONG && redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" info persistence | grep -q 'loading:0'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+networks:
+  dandan-network:
+    external: true
+
+volumes:
+  postgres-dev-data:
+    driver: local
+  redis-dev-data:
+    driver: local

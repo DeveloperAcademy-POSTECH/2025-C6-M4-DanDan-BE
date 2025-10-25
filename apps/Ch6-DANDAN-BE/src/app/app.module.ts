@@ -1,10 +1,160 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { GlobalExceptionFilter } from "@common/filter";
+import { TransformResponseInterceptor } from "@common/interceptor";
+import { RateLimitMiddleware } from "@common/middleware/rate-limit.middleware";
+import { SecurityMiddleware } from "@common/middleware/security.middleware";
+import { MetricsService } from "@common/service/metrics.service";
+import appConfig, {
+	APP_CONFIG_KEY,
+	appEnvValidationSchema,
+} from "@config/app.config";
+import databaseConfig, {
+	DATABASE_CONFIG_KEY,
+	databaseEnvValidationSchema,
+} from "@config/database.config";
+import { jwtEnvValidationSchema } from "@config/jwt.config";
+import LoggerConfig, { LOGGER_CONFIG_KEY } from "@config/logger.config";
+import redisConfig, {
+	REDIS_CONFIG_KEY,
+	RedisConfigType,
+	redisEnvValidationSchema,
+} from "@config/redis.config";
+import { HealthModule } from "@health/health.module";
+import KeyvRedis from "@keyv/redis";
+import { CacheModule } from "@nestjs/cache-manager";
+import {
+	MiddlewareConsumer,
+	Module,
+	NestModule,
+	RequestMethod,
+} from "@nestjs/common";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { ThrottlerModule } from "@nestjs/throttler";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import Joi from "joi";
+import { WinstonModule } from "nest-winston";
+import { AppController } from "./app.controller";
+import { AppService } from "./app.service";
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+	imports: [
+		// Config
+		ConfigModule.forRoot({
+			isGlobal: true,
+			load: [appConfig, databaseConfig, redisConfig, LoggerConfig],
+			envFilePath: [
+				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
+			],
+			validationSchema: Joi.object()
+				.concat(appEnvValidationSchema)
+				.concat(databaseEnvValidationSchema)
+				.concat(redisEnvValidationSchema)
+				.concat(jwtEnvValidationSchema),
+			validationOptions: {
+				abortEarly: false,
+				allowUnknown: true,
+			},
+		}),
+		// Database Config
+		TypeOrmModule.forRootAsync({
+			imports: [ConfigModule],
+			useFactory: (configService: ConfigService) =>
+				configService.get(DATABASE_CONFIG_KEY),
+			inject: [ConfigService],
+		}),
+		// Redis Config
+		CacheModule.registerAsync({
+			imports: [ConfigModule],
+			useFactory: (configService: ConfigService) => {
+				const redisConfig =
+					configService.get<RedisConfigType>(REDIS_CONFIG_KEY);
+				return {
+					stores: [
+						new KeyvRedis({
+							url: `redis://${redisConfig.host}:${redisConfig.port}`,
+							password: redisConfig.password,
+							database: redisConfig.database,
+						}),
+					],
+					ttl: redisConfig.ttl,
+				};
+			},
+			isGlobal: true,
+			inject: [ConfigService],
+		}),
+		// Jwt Module Config
+		// JwtModule.registerAsync({
+		// 	imports: [ConfigModule],
+		// 	useFactory: (configService: ConfigService) => {
+		// 		const jwtConfig = configService.get<JwtConfigType>(JWT_CONFIG_KEY);
+		// 		return {
+		// 			secret: jwtConfig.secret,
+		// 			signOptions: jwtConfig.signOptions,
+		// 		};
+		// 	},
+		// 	inject: [ConfigService],
+		// }),
+		// Winston Logger Module Config
+		WinstonModule.forRootAsync({
+			imports: [ConfigModule],
+			useFactory: (configService: ConfigService) =>
+				configService.get(LOGGER_CONFIG_KEY),
+			inject: [ConfigService],
+		}),
+		// Rate Limiting Module
+		ThrottlerModule.forRootAsync({
+			imports: [ConfigModule],
+			useFactory: (configService: ConfigService) => {
+				const appConfig = configService.get(APP_CONFIG_KEY);
+				return [
+					{
+						name: "short",
+						ttl: 1000, // 1초
+						limit: 10, // 1초당 10개 요청
+					},
+					{
+						name: "medium",
+						ttl: 10000, // 10초
+						limit: 50, // 10초당 50개 요청
+					},
+					{
+						name: "long",
+						ttl: 60000, // 1분
+						limit: appConfig.rateLimitMax || 100, // 1분당 100개 요청
+					},
+				];
+			},
+			inject: [ConfigService],
+		}),
+
+		// Business Modules
+		HealthModule,
+	],
+	controllers: [AppController],
+	providers: [
+		AppService,
+		SecurityMiddleware,
+		RateLimitMiddleware,
+		MetricsService,
+		{
+			provide: APP_FILTER,
+			useClass: GlobalExceptionFilter,
+		},
+		{
+			provide: APP_INTERCEPTOR,
+			useClass: TransformResponseInterceptor,
+		},
+	],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+	configure(consumer: MiddlewareConsumer) {
+		// 보안 미들웨어를 모든 경로에 적용
+		consumer
+			.apply(SecurityMiddleware)
+			.forRoutes({ path: `*path`, method: RequestMethod.ALL });
+		// Rate Limiting 미들웨어를 API 경로에만 적용
+		consumer
+			.apply(RateLimitMiddleware)
+			.forRoutes({ path: `*path`, method: RequestMethod.ALL });
+	}
+}

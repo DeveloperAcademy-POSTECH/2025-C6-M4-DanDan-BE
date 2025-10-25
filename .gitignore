@@ -42,3 +42,17 @@ Thumbs.db
 .nx/workspace-data
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
+
+# env
+.env
+.env.**
+
+# logs
+logs
+
+
+# reference files
+/.spec
+/.kiro/*
+/.reference
+/.claude

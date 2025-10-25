@@ -17,8 +17,7 @@
 	},
 	"lint-staged": {
 		"apps/Ch6-DANDAN-BE/**/*.{ts,js}": [
-			"biome check --write --unsafe",
-			"biome lint --apply-unsafe"
+			"biome check --write"
 		]
 	},
 	"private": true,
@@ -29,7 +28,6 @@
 		"@nestjs/config": "^4.0.2",
 		"@nestjs/core": "^11.0.0",
 		"@nestjs/event-emitter": "^3.0.1",
-		"@nestjs/jwt": "^11.0.1",
 		"@nestjs/passport": "^11.0.5",
 		"@nestjs/platform-express": "^11.0.0",
 		"@nestjs/swagger": "^11.2.1",
@@ -43,11 +41,11 @@
 		"class-transformer": "^0.5.1",
 		"class-validator": "^0.14.2",
 		"helmet": "^8.1.0",
+		"joi": "^17.13.3",
 		"jwks-rsa": "^3.2.0",
 		"keyv": "^5.5.3",
 		"nest-winston": "^1.10.2",
 		"passport": "^0.7.0",
-		"passport-jwt": "^4.0.1",
 		"pg": "^8.16.3",
 		"reflect-metadata": "^0.1.13",
 		"rxjs": "^7.8.0",
@@ -56,6 +54,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.2.7",
+		"@nestjs/jwt": "^11.0.1",
 		"@nestjs/schematics": "^11.0.0",
 		"@nestjs/testing": "^11.0.0",
 		"@nx/jest": "22.0.1",
@@ -81,6 +80,7 @@
 		"jest-util": "^30.0.2",
 		"lint-staged": "^16.2.6",
 		"nx": "22.0.1",
+		"passport-jwt": "^4.0.1",
 		"prettier": "^2.6.2",
 		"supertest": "^7.1.4",
 		"ts-jest": "^29.4.0",
