@@ -29,8 +29,26 @@ log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" up 
 retry "$DOCKER_CMD --env-file $ENV_FILE -f $INFRA_COMPOSE ps --format '{{.Status}}' | grep -q healthy" 20 6 || { log "Infra health failed"; exit 1; }
 
 # 4) Nginx 기동 + 헬스
+# SSL 인증서/키 파일이 호스트에 존재하는지 사전 검증 (.env 값 기준)
+HOST_CERT_PATH="$(grep '^NGINX_SSL_CERT_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
+HOST_KEY_PATH="$(grep '^NGINX_SSL_KEY_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
+if [ -z "$HOST_CERT_PATH" ] || [ -z "$HOST_KEY_PATH" ]; then
+  log "NGINX_SSL_CERT_PATH or NGINX_SSL_KEY_PATH is empty in .env"; exit 1;
+fi
+if [ ! -f "$HOST_CERT_PATH" ] || [ ! -f "$HOST_KEY_PATH" ]; then
+  log "SSL files not found. Check paths: cert=$HOST_CERT_PATH key=$HOST_KEY_PATH"; exit 1;
+fi
+
 log "Starting nginx"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$NGINX_COMPOSE" up -d
-retry "docker exec dandan-nginx nginx -t >/dev/null 2>&1" 10 3 || { log "nginx -t failed"; exit 1; }
+# nginx 설정 검증: 실패 시 진단 정보 출력
+if ! docker exec dandan-nginx nginx -t; then
+  log "nginx -t failed. Showing diagnostics..."
+  docker exec dandan-nginx ls -l /etc/nginx/nginx.conf /etc/nginx/conf.d /etc/nginx/conf.d/app.conf || true
+  docker exec dandan-nginx ls -l /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
+  docker exec dandan-nginx head -n 2 /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
+  docker exec dandan-nginx nginx -T | sed -n '1,200p' || true
+  exit 1
+fi
 
 # 5) 현재 색상 → 다음 색상 결정
 CURRENT="green"; [ -f "$STATE_FILE" ] && CURRENT="$(cat "$STATE_FILE")"; [ "$CURRENT" = "green" ] && NEXT="blue" || NEXT="green"

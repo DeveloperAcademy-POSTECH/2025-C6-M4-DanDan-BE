@@ -2,6 +2,8 @@ services:
   nginx:
     image: nginx:1.25-alpine
     container_name: dandan-nginx
+    env_file:
+      - ../.env
     ports:
       - "8080:80"
       - "8443:443"
