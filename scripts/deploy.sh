@@ -28,35 +28,6 @@ if ! docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
 log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" up -d
 retry "$DOCKER_CMD --env-file $ENV_FILE -f $INFRA_COMPOSE ps --format '{{.Status}}' | grep -q healthy" 20 6 || { log "Infra health failed"; exit 1; }
 
-# 4) Nginx 기동 + 헬스
-# SSL 인증서/키 파일이 호스트에 존재하는지 사전 검증 (.env 값 기준)
-HOST_CERT_PATH="$(grep '^NGINX_SSL_CERT_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
-HOST_KEY_PATH="$(grep '^NGINX_SSL_KEY_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
-if [ -z "$HOST_CERT_PATH" ] || [ -z "$HOST_KEY_PATH" ]; then
-  log "NGINX_SSL_CERT_PATH or NGINX_SSL_KEY_PATH is empty in .env"; exit 1;
-fi
-if [ ! -f "$HOST_CERT_PATH" ] || [ ! -f "$HOST_KEY_PATH" ]; then
-  log "SSL files not found. Check paths: cert=$HOST_CERT_PATH key=$HOST_KEY_PATH"; exit 1;
-fi
-# 인증서-개인키 짝 검증(가능할 때만 실행)
-if command -v openssl >/dev/null 2>&1; then
-  CERT_FP=$(openssl x509 -in "$HOST_CERT_PATH" -pubkey -noout 2>/dev/null | openssl sha256 2>/dev/null || true)
-  KEY_FP=$(openssl pkey -in "$HOST_KEY_PATH" -pubout 2>/dev/null | openssl sha256 2>/dev/null || true)
-  if [ -n "$CERT_FP" ] && [ -n "$KEY_FP" ] && [ "$CERT_FP" != "$KEY_FP" ]; then
-    log "SSL certificate and key DO NOT match (fingerprints differ). Fix cert/key pair and retry."; exit 1;
-  fi
-fi
-
-log "Starting nginx"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$NGINX_COMPOSE" up -d
-# nginx 설정 검증: 실패 시 진단 정보 출력
-if ! docker exec dandan-nginx sh -lc 'nginx -t 2>&1'; then
-  log "nginx -t failed. Showing diagnostics..."
-  docker exec dandan-nginx ls -l /etc/nginx/nginx.conf /etc/nginx/conf.d /etc/nginx/conf.d/app.conf || true
-  docker exec dandan-nginx ls -l /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
-  docker exec dandan-nginx head -n 2 /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
-  docker exec dandan-nginx nginx -T | sed -n '1,200p' || true
-  exit 1
-fi
 
 # 5) 현재 색상 → 다음 색상 결정
 CURRENT="green"; [ -f "$STATE_FILE" ] && CURRENT="$(cat "$STATE_FILE")"; [ "$CURRENT" = "green" ] && NEXT="blue" || NEXT="green"
@@ -81,8 +52,39 @@ retry "docker exec $NEW_CTN wget -q -O - http://127.0.0.1:3000$INTERNAL_HEALTH_P
 log "Switch nginx upstream to $NEW_CTN"
 sed -i -E "s|(server dandan-backend-)(blue|green)(:3000;)|(server $NEW_CTN:3000;)|" "$NGINX_CONF"
 
-docker exec dandan-nginx nginx -t
-retry "docker exec dandan-nginx nginx -s reload >/dev/null 2>&1" 5 2 || { log "nginx reload failed"; exit 1; }
+# Nginx 상태에 따라 reload 또는 최초 기동
+if docker ps --format '{{.Names}}' | grep -q '^dandan-nginx$'; then
+  log "Reload nginx with new upstream"
+  docker exec dandan-nginx nginx -t
+  retry "docker exec dandan-nginx nginx -s reload >/dev/null 2>&1" 5 2 || { log "nginx reload failed"; exit 1; }
+else
+  log "Start nginx for the first time"
+  # SSL 인증서/키 파일이 호스트에 존재하는지 사전 검증 (.env 값 기준)
+  HOST_CERT_PATH="$(grep '^NGINX_SSL_CERT_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
+  HOST_KEY_PATH="$(grep '^NGINX_SSL_KEY_PATH=' "$ENV_FILE" | cut -d'=' -f2)"
+  if [ -z "$HOST_CERT_PATH" ] || [ -z "$HOST_KEY_PATH" ]; then
+    log "NGINX_SSL_CERT_PATH or NGINX_SSL_KEY_PATH is empty in .env"; exit 1;
+  fi
+  if [ ! -f "$HOST_CERT_PATH" ] || [ ! -f "$HOST_KEY_PATH" ]; then
+    log "SSL files not found. Check paths: cert=$HOST_CERT_PATH key=$HOST_KEY_PATH"; exit 1;
+  fi
+  if command -v openssl >/dev/null 2>&1; then
+    CERT_FP=$(openssl x509 -in "$HOST_CERT_PATH" -pubkey -noout 2>/dev/null | openssl sha256 2>/dev/null || true)
+    KEY_FP=$(openssl pkey -in "$HOST_KEY_PATH" -pubout 2>/dev/null | openssl sha256 2>/dev/null || true)
+    if [ -n "$CERT_FP" ] && [ -n "$KEY_FP" ] && [ "$CERT_FP" != "$KEY_FP" ]; then
+      log "SSL certificate and key DO NOT match (fingerprints differ). Fix cert/key pair and retry."; exit 1;
+    fi
+  fi
+  $DOCKER_CMD --env-file "$ENV_FILE" -f "$NGINX_COMPOSE" up -d
+  # 기동 직후 설정 검증(재시작 루프 진단 포함)
+  if ! docker exec dandan-nginx sh -lc 'nginx -t 2>&1'; then
+    log "nginx -t failed. Showing diagnostics..."
+    docker logs --tail=200 dandan-nginx || true
+    docker exec dandan-nginx ls -l /etc/nginx/nginx.conf /etc/nginx/conf.d /etc/nginx/conf.d/app.conf || true
+    docker exec dandan-nginx ls -l /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
+    exit 1
+  fi
+fi
 
 # 9) 퍼블릭 헬스 확인
 log "Public health: $PUBLIC_HEALTH_URL"
