@@ -38,10 +38,18 @@ fi
 if [ ! -f "$HOST_CERT_PATH" ] || [ ! -f "$HOST_KEY_PATH" ]; then
   log "SSL files not found. Check paths: cert=$HOST_CERT_PATH key=$HOST_KEY_PATH"; exit 1;
 fi
+# 인증서-개인키 짝 검증(가능할 때만 실행)
+if command -v openssl >/dev/null 2>&1; then
+  CERT_FP=$(openssl x509 -in "$HOST_CERT_PATH" -pubkey -noout 2>/dev/null | openssl sha256 2>/dev/null || true)
+  KEY_FP=$(openssl pkey -in "$HOST_KEY_PATH" -pubout 2>/dev/null | openssl sha256 2>/dev/null || true)
+  if [ -n "$CERT_FP" ] && [ -n "$KEY_FP" ] && [ "$CERT_FP" != "$KEY_FP" ]; then
+    log "SSL certificate and key DO NOT match (fingerprints differ). Fix cert/key pair and retry."; exit 1;
+  fi
+fi
 
 log "Starting nginx"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$NGINX_COMPOSE" up -d
 # nginx 설정 검증: 실패 시 진단 정보 출력
-if ! docker exec dandan-nginx nginx -t; then
+if ! docker exec dandan-nginx sh -lc 'nginx -t 2>&1'; then
   log "nginx -t failed. Showing diagnostics..."
   docker exec dandan-nginx ls -l /etc/nginx/nginx.conf /etc/nginx/conf.d /etc/nginx/conf.d/app.conf || true
   docker exec dandan-nginx ls -l /etc/ssl/certs/fullchain.pem /etc/ssl/private/privkey.pem || true
