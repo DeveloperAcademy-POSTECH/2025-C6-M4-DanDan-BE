@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: ./Dockerfile
+    image: dandan-backend:latest
+    container_name: dandan-backend-blue
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3000
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000${API_PREFIX:-/api/v1}/health/docker >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+networks:
+  dandan-network:
+    external: true

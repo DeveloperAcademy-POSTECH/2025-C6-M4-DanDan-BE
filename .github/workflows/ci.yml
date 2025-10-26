@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build project
+        run: pnpm nx build AbundantLife_QT_BackEnd
+
+#      - name: Trigger CD on success
+#        if: success() && github.ref == 'refs/heads/main'
+#        uses: peter-evans/repository-dispatch@v3
+#        with:
+#          token: ${{ secrets.REPO_DISPATCH_TOKEN }}
+#          event-type: ci-success

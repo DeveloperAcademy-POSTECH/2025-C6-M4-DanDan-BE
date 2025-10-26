@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: dandan-postgres
+    env_file:
+      - ../.env
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d/
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    container_name: dandan-redis
+    env_file:
+      - ../.env
+    command: sh -c 'redis-server --appendonly yes --requirepass "${REDIS_PASSWORD}"'
+    volumes:
+      - redis-data:/data
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" ping | grep -q PONG && redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" info persistence | grep -q 'loading:0'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    container_name: dandan-seaweedfs
+    env_file:
+      - ../.env
+    command: >
+      sh -c 'weed server
+      -dir=${SEAWEED_DATA_DIR}
+      -filer
+      -filer.dir=${SEAWEED_FILER_DIR}
+      -master.replication=${SEAWEED_REPLICATION}
+      -volume.max=${SEAWEED_VOLUME_MAX}
+      -volume.port=${SEAWEED_VOLUME_PORT}
+      -s3
+      -s3.port=${SEAWEED_FILER_S3_PORT}
+      '
+    volumes:
+      - seaweed-data:${SEAWEED_DATA_DIR}
+      - seaweed-filer:${SEAWEED_FILER_DIR}
+    networks:
+      - dandan-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:${SEAWEED_FILER_PORT}/status >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  dandan-network:
+    external: true
+
+volumes:
+  postgres-data:
+  redis-data:
+  seaweed-data:
+  seaweed-filer:

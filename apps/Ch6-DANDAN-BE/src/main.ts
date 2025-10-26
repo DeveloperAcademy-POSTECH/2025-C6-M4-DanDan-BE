@@ -136,7 +136,7 @@ async function bootstrap() {
 		.build();
 
 	const document = SwaggerModule.createDocument(app, config);
-	SwaggerModule.setup(`${appConfig.apiPrefix}/docs`, app, document, {
+	SwaggerModule.setup(`${appConfig.apiPrefix.slice(1)}/docs`, app, document, {
 		swaggerOptions: {
 			persistAuthorization: true,
 		},
@@ -148,12 +148,12 @@ async function bootstrap() {
 
 	// const logger = new Logger("Bootstrap");
 	logger.log(
-		`🚀 애플리케이션이 실행되었습니다: http://localhost:${port}/${appConfig.apiPrefix}`,
+		`🚀 애플리케이션이 실행되었습니다: http://localhost:${port}${appConfig.apiPrefix}`,
 	);
 
 	if (appConfig.nodeEnv === "development") {
 		logger.log(
-			`📚 API 문서: http://localhost:${port}/${appConfig.apiPrefix}/docs`,
+			`📚 API 문서: http://localhost:${port}${appConfig.apiPrefix}/docs`,
 		);
 	}
 }
