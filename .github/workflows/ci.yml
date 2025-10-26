@@ -9,12 +9,17 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NX_CLOUD: 'false'
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+          run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
