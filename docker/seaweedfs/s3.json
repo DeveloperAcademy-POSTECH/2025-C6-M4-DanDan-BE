@@ -6,6 +6,16 @@
 				{ "accessKey": "SeaweedFS_dev", "secretKey": "SeaweedFS_dev_secret" }
 			],
 			"actions": ["Admin", "Read", "Write", "List"]
+		},
+		{
+			"name": "prod",
+			"credentials": [
+				{
+					"accessKey": "${STORAGE_ACCESS_KEY}",
+					"secretKey": "${STORAGE_SECRET_KEY}"
+				}
+			],
+			"actions": ["Admin", "Read", "Write", "List"]
 		}
 	]
 }

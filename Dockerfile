@@ -41,6 +41,7 @@ RUN npm install -g pnpm@10.19.0
 # 패키지 파일들 복사
 COPY --from=base --chown=nestjs:nodejs /app/package.json ./
 COPY --from=base --chown=nestjs:nodejs /app/pnpm-lock.yaml ./
+COPY --from=base --chown=nestjs:nodejs /app/pnpm-workspace.yaml ./
 
 # 프로덕션 의존성만 설치
 ENV NODE_ENV=production

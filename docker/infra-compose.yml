@@ -45,8 +45,8 @@ services:
     container_name: dandan-seaweedfs
     env_file:
       - ../.env
-    command: >
-      sh -c 'weed server
+    command: >-
+      server
       -dir=${SEAWEED_DATA_DIR}
       -filer
       -filer.dir=${SEAWEED_FILER_DIR}
@@ -55,10 +55,11 @@ services:
       -volume.port=${SEAWEED_VOLUME_PORT}
       -s3
       -s3.port=${SEAWEED_FILER_S3_PORT}
-      '
+      -s3.config=/etc/seaweedfs/s3.json
     volumes:
       - seaweed-data:${SEAWEED_DATA_DIR}
       - seaweed-filer:${SEAWEED_FILER_DIR}
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
     networks:
       - dandan-network
     restart: unless-stopped
