@@ -1,0 +1,239 @@
+name: CD - Continuous Deployment
+
+on:
+  repository_dispatch:
+    types: [ci-success]
+  # workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: none
+  pull-requests: none
+
+# Uncomment to avoid concurrent deployments
+# concurrency:
+#   group: cd-production
+#   cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    environment: production
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          clean: true
+
+      - name: Verify Self-hosted Runner Environment
+        run: |
+          echo "🔍 Verifying runner environment..."
+          echo "Runner: $(hostname)"
+          echo "User: $(whoami)"
+          echo "Docker: $(docker --version)"
+          docker compose version || docker-compose --version || true
+          echo "Working Directory: $(pwd)"
+          which rsync || echo "⚠️ rsync not found (ensure it's installed on runner)"
+
+      - name: Ensure rsync is installed (optional)
+        run: |
+          if ! command -v rsync >/dev/null 2>&1; then
+            echo "🧩 Installing rsync..."
+            sudo apt-get update -y && sudo apt-get install -y rsync
+          else
+            echo "✅ rsync found"
+          fi
+
+      - name: Create deployment environment file
+        run: |
+          echo "📝 Creating production environment configuration..."
+          cat > .env << 'EOF'
+          # ================= Application =================
+          HOST=${{ vars.HOST }}
+          NODE_ENV=${{ vars.NODE_ENV }}
+          PORT=${{ vars.PORT }}
+          API_PREFIX=${{ vars.API_PREFIX }}
+          APP_URL=${{ vars.APP_URL }}
+          # Security / Limits
+          CORS_ORIGINS=${{ vars.CORS_ORIGINS }}
+          RATE_LIMIT_TTL=${{ vars.RATE_LIMIT_TTL }}
+          RATE_LIMIT_MAX=${{ vars.RATE_LIMIT_MAX }}
+          REQUEST_SIZE_LIMIT=${{ vars.REQUEST_SIZE_LIMIT }}
+          HELMET_ENABLED=${{ vars.HELMET_ENABLED }}
+          # Logging
+          LOG_LEVEL=${{ vars.LOG_LEVEL }}
+          LOG_FILE_PATH=${{ vars.LOG_FILE_PATH }}
+
+          # ================= Database (PostgreSQL) =================
+          DB_HOST=${{ vars.DB_HOST }}
+          DB_PORT=${{ vars.DB_PORT }}
+          DB_DATABASE=${{ secrets.DB_DATABASE }}
+          DB_USERNAME=${{ secrets.DB_USERNAME }}
+          DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+          DB_SYNCHRONIZE=${{ vars.DB_SYNCHRONIZE }}
+          DB_LOGGING=${{ vars.DB_LOGGING }}
+          DB_SSL=${{ vars.DB_SSL }}
+          DB_POOL_MAX=${{ vars.DB_POOL_MAX }}
+          DB_POOL_MIN=${{ vars.DB_POOL_MIN }}
+          DB_POOL_IDLE_TIMEOUT=${{ vars.DB_POOL_IDLE_TIMEOUT }}
+          DB_POOL_ACQUIRE_TIMEOUT=${{ vars.DB_POOL_ACQUIRE_TIMEOUT }}
+
+          # ================= Redis =================
+          REDIS_HOST=${{ vars.REDIS_HOST }}
+          REDIS_PORT=${{ vars.REDIS_PORT }}
+          REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
+          REDIS_DB=${{ vars.REDIS_DB }}
+          REDIS_TLS=${{ vars.REDIS_TLS }}
+          CACHE_TTL_SECONDS=${{ vars.CACHE_TTL_SECONDS }}
+
+          # ================= Storage (SeaweedFS S3) =================
+          STORAGE_ENDPOINT=${{ vars.STORAGE_ENDPOINT }}
+          STORAGE_REGION=${{ vars.STORAGE_REGION }}
+          STORAGE_BUCKET=${{ vars.STORAGE_BUCKET }}
+          STORAGE_ACCESS_KEY=${{ secrets.STORAGE_ACCESS_KEY }}
+          STORAGE_SECRET_KEY=${{ secrets.STORAGE_SECRET_KEY }}
+          STORAGE_USE_SSL=${{ vars.STORAGE_USE_SSL }}
+          STORAGE_S3_FORCE_PATH_STYLE=${{ vars.STORAGE_S3_FORCE_PATH_STYLE }}
+
+          # ================= SeaweedFS (single container) =================
+          SEAWEED_FS_ENABLE=${{ vars.SEAWEED_FS_ENABLE }}
+          SEAWEED_MASTER_PORT=${{ vars.SEAWEED_MASTER_PORT }}
+          SEAWEED_VOLUME_PORT=${{ vars.SEAWEED_VOLUME_PORT }}
+          SEAWEED_FILER_PORT=${{ vars.SEAWEED_FILER_PORT }}
+          SEAWEED_FILER_S3_PORT=${{ vars.SEAWEED_FILER_S3_PORT }}
+          SEAWEED_DATA_DIR=${{ vars.SEAWEED_DATA_DIR }}
+          SEAWEED_REPLICATION=${{ vars.SEAWEED_REPLICATION }}
+          SEAWEED_VOLUME_MAX=${{ vars.SEAWEED_VOLUME_MAX }}
+          SEAWEED_METRICS_PORT=${{ vars.SEAWEED_METRICS_PORT }}
+          SEAWEED_FILER_DIR=${{ vars.SEAWEED_FILER_DIR }}
+          SEAWEED_S3_DOMAIN=${{ vars.SEAWEED_S3_DOMAIN }}
+
+          # ================= JWT =================
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          JWT_EXPIRES_IN=${{ vars.JWT_EXPIRES_IN }}
+          JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}
+          JWT_REFRESH_EXPIRES_IN=${{ vars.JWT_REFRESH_EXPIRES_IN }}
+          JWT_REFRESH_PEPPER=${{ secrets.JWT_REFRESH_PEPPER }}
+          JWT_REFRESH_ROTATED_KEEP=${{ vars.JWT_REFRESH_ROTATED_KEEP }}
+          JWT_REFRESH_REVOKED_KEEP=${{ vars.JWT_REFRESH_REVOKED_KEEP }}
+          JWT_REFRESH_INDEX_MAX_PER_USER=${{ vars.JWT_REFRESH_INDEX_MAX_PER_USER }}
+          JWT_REFRESH_INDEX_MAX_PER_DEVICE=${{ vars.JWT_REFRESH_INDEX_MAX_PER_DEVICE }}
+          JWT_REFRESH_ABSOLUTE_TTL=${{ vars.JWT_REFRESH_ABSOLUTE_TTL }}
+          JWT_ISS=${{ vars.JWT_ISS }}
+          JWT_AUD=${{ vars.JWT_AUD }}
+
+          # ================= Nginx/Domain (for proxy + health) =================
+          PUBLIC_BASE_URL=${{ vars.PUBLIC_BASE_URL }}
+          NGINX_SSL_CERT_PATH=${{ vars.NGINX_SSL_CERT_PATH }}
+          NGINX_SSL_KEY_PATH=${{ vars.NGINX_SSL_KEY_PATH }}
+          EOF
+
+      - name: Mask sensitive values (defense in depth)
+        run: |
+          echo "::add-mask::${{ secrets.DB_PASSWORD }}"
+          echo "::add-mask::${{ secrets.REDIS_PASSWORD }}"
+          echo "::add-mask::${{ secrets.JWT_SECRET }}"
+          echo "::add-mask::${{ secrets.JWT_REFRESH_SECRET }}"
+          echo "::add-mask::${{ secrets.STORAGE_SECRET_KEY }}"
+
+      - name: Validate required variables
+        run: |
+          required=0
+          check_empty() {
+            label="$1"; value="$2";
+            if [ -z "$value" ]; then echo "Missing $label"; return 1; fi
+            return 0
+          }
+
+          echo "🔐 Validating required secrets..."
+          check_empty "secret: DB_USERNAME" "${{ secrets.DB_USERNAME }}" || required=1
+          check_empty "secret: DB_PASSWORD" "${{ secrets.DB_PASSWORD }}" || required=1
+          check_empty "secret: DB_DATABASE" "${{ secrets.DB_DATABASE }}" || required=1
+          check_empty "secret: REDIS_PASSWORD" "${{ secrets.REDIS_PASSWORD }}" || required=1
+          check_empty "secret: JWT_SECRET" "${{ secrets.JWT_SECRET }}" || required=1
+          check_empty "secret: JWT_REFRESH_SECRET" "${{ secrets.JWT_REFRESH_SECRET }}" || required=1
+          check_empty "secret: STORAGE_ACCESS_KEY" "${{ secrets.STORAGE_ACCESS_KEY }}" || required=1
+          check_empty "secret: STORAGE_SECRET_KEY" "${{ secrets.STORAGE_SECRET_KEY }}" || required=1
+
+          echo "⚙️ Validating required vars..."
+          check_empty "var: DB_HOST" "${{ vars.DB_HOST }}" || required=1
+          check_empty "var: DB_PORT" "${{ vars.DB_PORT }}" || required=1
+          check_empty "var: REDIS_HOST" "${{ vars.REDIS_HOST }}" || required=1
+          check_empty "var: REDIS_PORT" "${{ vars.REDIS_PORT }}" || required=1
+          check_empty "var: NODE_ENV" "${{ vars.NODE_ENV }}" || required=1
+          check_empty "var: PORT" "${{ vars.PORT }}" || required=1
+          check_empty "var: PUBLIC_BASE_URL" "${{ vars.PUBLIC_BASE_URL }}" || required=1
+          check_empty "var: NGINX_SSL_CERT_PATH" "${{ vars.NGINX_SSL_CERT_PATH }}" || required=1
+          check_empty "var: NGINX_SSL_KEY_PATH" "${{ vars.NGINX_SSL_KEY_PATH }}" || required=1
+
+          exit $required
+
+      - name: Prepare deployment directory
+        run: |
+          echo "📂 Preparing deployment directory..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          mkdir -p "$DEPLOY_DIR" "$DEPLOY_DIR/backups" "$DEPLOY_DIR/logs"
+
+          echo "📋 Copying source code to deployment directory..."
+          rsync -av --delete \
+            --exclude='node_modules' \
+            --exclude='.git' \
+            --exclude='dist' \
+            --exclude='logs' \
+            ./ "$DEPLOY_DIR/"
+
+          cp .env "$DEPLOY_DIR/" && chmod 600 "$DEPLOY_DIR/.env" || true
+
+          chmod +x "$DEPLOY_DIR/scripts/"*.sh || true
+
+          echo "✅ Deployment directory prepared at $DEPLOY_DIR"
+
+      - name: Run Blue-Green Deployment
+        run: |
+          echo "🚀 Starting Blue-Green deployment..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          cd "$DEPLOY_DIR"
+          export DEPLOY_DIR
+          LOG_FILE="logs/deployment_$(date +%Y%m%d_%H%M%S).log"
+
+          set -o pipefail
+          ./scripts/deploy.sh 2>&1 | tee "$LOG_FILE"
+
+      - name: Post-deployment Verification
+        run: |
+          echo "🔍 Running post-deployment verification..."
+
+          echo "📊 Container Status (dandan-*):"
+          docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | grep '^dandan-' || echo "(no dandan-* containers matched)"
+
+          echo "🌐 Nginx container health:"
+          if docker ps --format '{{.Names}}' | grep -q '^dandan-nginx$'; then
+            echo "✅ dandan-nginx is running"
+            docker exec dandan-nginx nginx -t && echo "✅ nginx config OK" || (echo "❌ nginx config test failed" && exit 1)
+          else
+            echo "❌ dandan-nginx is not running"; exit 1
+          fi
+
+          echo "🏥 Public Health Check"
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+          PUBLIC_BASE_URL=$(grep '^PUBLIC_BASE_URL=' "$DEPLOY_DIR/.env" | cut -d'=' -f2)
+          API_PREFIX=$(grep '^API_PREFIX=' "$DEPLOY_DIR/.env" | cut -d'=' -f2)
+          if [ -z "$PUBLIC_BASE_URL" ]; then echo "❌ PUBLIC_BASE_URL not found in .env"; exit 1; fi
+          if [ -z "$API_PREFIX" ]; then API_PREFIX=/api/v1; fi
+
+          for i in {1..5}; do
+            if curl -fsS "$PUBLIC_BASE_URL/$API_PREFIX/health" >/dev/null; then
+              echo "✅ Public API is responding: $PUBLIC_BASE_URL/$API_PREFIX/health"; break
+            fi
+            echo "⏳ Waiting for API... ($i/5)"; sleep 10
+          done
