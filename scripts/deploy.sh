@@ -25,11 +25,11 @@ if ! docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
   log "Create network ${NETWORK_NAME}"; docker network create ${NETWORK_NAME}; fi
 
 # 3) 인프라 기동 + 헬스
-log "Starting infra"; $DOCKER_CMD -f "$INFRA_COMPOSE" up -d
-retry "$DOCKER_CMD -f $INFRA_COMPOSE ps --format '{{.Status}}' | grep -q healthy" 20 6 || { log "Infra health failed"; exit 1; }
+log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" up -d
+retry "$DOCKER_CMD --env-file $ENV_FILE -f $INFRA_COMPOSE ps --format '{{.Status}}' | grep -q healthy" 20 6 || { log "Infra health failed"; exit 1; }
 
 # 4) Nginx 기동 + 헬스
-log "Starting nginx"; $DOCKER_CMD -f "$NGINX_COMPOSE" up -d
+log "Starting nginx"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$NGINX_COMPOSE" up -d
 retry "docker exec dandan-nginx nginx -t >/dev/null 2>&1" 10 3 || { log "nginx -t failed"; exit 1; }
 
 # 5) 현재 색상 → 다음 색상 결정
@@ -39,11 +39,11 @@ log "Current=$CURRENT, Next=$NEXT"
 # 6) 신규 색상 빌드/기동
 if [ "$NEXT" = "blue" ]; then
   $DOCKER_CMD -f "$BLUE_COMPOSE" build --no-cache
-  $DOCKER_CMD -f "$BLUE_COMPOSE" up -d
+  $DOCKER_CMD --env-file "$ENV_FILE" -f "$BLUE_COMPOSE" up -d
   NEW_CTN="dandan-backend-blue"
 else
   $DOCKER_CMD -f "$GREEN_COMPOSE" build --no-cache
-  $DOCKER_CMD -f "$GREEN_COMPOSE" up -d
+  $DOCKER_CMD --env-file "$ENV_FILE" -f "$GREEN_COMPOSE" up -d
   NEW_CTN="dandan-backend-green"
 fi
 
