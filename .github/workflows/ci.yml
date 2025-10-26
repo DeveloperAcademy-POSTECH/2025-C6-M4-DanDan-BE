@@ -26,7 +26,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Build project
-        run: pnpm nx build AbundantLife_QT_BackEnd
+        run: pnpm nx build Ch6-DANDAN-BE
 
 #      - name: Trigger CD on success
 #        if: success() && github.ref == 'refs/heads/main'
