@@ -28,9 +28,9 @@ jobs:
       - name: Build project
         run: pnpm nx build Ch6-DANDAN-BE
 
-#      - name: Trigger CD on success
-#        if: success() && github.ref == 'refs/heads/main'
-#        uses: peter-evans/repository-dispatch@v3
-#        with:
-#          token: ${{ secrets.REPO_DISPATCH_TOKEN }}
-#          event-type: ci-success
+      - name: Trigger CD on success
+        if: success() && github.ref == 'refs/heads/main'
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.REPO_DISPATCH_TOKEN }}
+          event-type: ci-success
