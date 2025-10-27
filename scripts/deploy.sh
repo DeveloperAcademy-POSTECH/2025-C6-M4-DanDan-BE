@@ -26,11 +26,23 @@ if ! docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
 
 # 3) 인프라 기동 + 헬스
 log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" up -d
-retry "$DOCKER_CMD --env-file $ENV_FILE -f $INFRA_COMPOSE ps --format '{{.Status}}' | grep -q healthy" 20 6 || { log "Infra health failed"; exit 1; }
+# 모든 핵심 인프라 컨테이너가 healthy 상태가 될 때까지 대기
+required_ctns=(dandan-postgres dandan-redis)
+if grep -Eq '^SEAWEED_FS_ENABLE=(true|1)$' "$ENV_FILE" 2>/dev/null; then
+  required_ctns+=(dandan-seaweedfs)
+fi
+for c in "${required_ctns[@]}"; do
+  log "Waiting healthy: $c"
+  retry "docker inspect -f '{{.State.Health.Status}}' $c 2>/dev/null | grep -q '^healthy$'" 40 3 || { log "$c health failed"; exit 1; }
+done
 
 
 # 5) 현재 색상 → 다음 색상 결정
-CURRENT="green"; [ -f "$STATE_FILE" ] && CURRENT="$(cat "$STATE_FILE")"; [ "$CURRENT" = "green" ] && NEXT="blue" || NEXT="green"
+CURRENT="green"
+if [ -f "$STATE_FILE" ]; then
+  CURRENT="$(tr -d '\r\n' < "$STATE_FILE" | tr 'A-Z' 'a-z')"
+fi
+[ "$CURRENT" = "green" ] && NEXT="blue" || NEXT="green"
 log "Current=$CURRENT, Next=$NEXT"
 
 # 6) 신규 색상 빌드/기동
@@ -93,7 +105,7 @@ retry "curl -fsS \"$PUBLIC_HEALTH_URL\" >/dev/null" 20 5 || { log "Public health
 # 10) 이전 색상 종료 + 상태 갱신
 if [ "$CURRENT" = "green" ]; then $DOCKER_CMD -f "$GREEN_COMPOSE" down || true; else $DOCKER_CMD -f "$BLUE_COMPOSE" down || true; fi
 
-echo "$NEXT" > "$STATE_FILE"
+printf "%s" "$NEXT" > "$STATE_FILE"
 log "Deployment done. Active=$NEXT"
 
 # 11) 이미지 정리
