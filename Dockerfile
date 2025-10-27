@@ -64,7 +64,7 @@ EXPOSE 3000
 
 # 헬스체크 (JSON-array 형식으로 단일 라인 스크립트 사용)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD ["node","-e","const http=require('http');const prefix=process.env.API_PREFIX||'/api/v1';const path=`${prefix.replace(/\\/$/,'')}/health/docker`;const opts={host:'127.0.0.1',port:process.env.PORT||3000,path,timeout:2000};const req=http.request(opts,(res)=>process.exit(res.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.end();"]
+  CMD ["node","-e","const http=require('http');const prefix=process.env.API_PREFIX||'api/v1';const path=`/${prefix.replace(/^\\/+|\\/$/g,'')}/health/docker`;const opts={host:'127.0.0.1',port:process.env.PORT||3000,path,timeout:2000};const req=http.request(opts,(res)=>process.exit(res.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.end();"]
 
 # 애플리케이션 시작
 CMD ["node", "dist/apps/Ch6-DANDAN-BE/main.js"]

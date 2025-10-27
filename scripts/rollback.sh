@@ -13,8 +13,8 @@ BLUE_COMPOSE="$DEPLOY_DIR/docker/blue-compose.yml"
 GREEN_COMPOSE="$DEPLOY_DIR/docker/green-compose.yml"
 NGINX_CONF="$DEPLOY_DIR/docker/nginx/conf.d/app.conf"
 STATE_FILE="$DEPLOY_DIR/current_env"
-PUBLIC_HEALTH_URL="${PUBLIC_BASE_URL:-$(grep '^PUBLIC_BASE_URL=' "$ENV_FILE" | cut -d'=' -f2)}${API_PREFIX:-/api/v1}/health"
-INTERNAL_HEALTH_PATH="${API_PREFIX:-/api/v1}/health/docker"
+PUBLIC_HEALTH_URL="${PUBLIC_BASE_URL:-$(grep '^PUBLIC_BASE_URL=' "$ENV_FILE" | cut -d'=' -f2)}/${API_PREFIX:-api/v1}/health"
+INTERNAL_HEALTH_PATH="/${API_PREFIX:-api/v1}/health/docker"
 
 log() { echo "[$(date '+%F %T')] $*"; }
 retry() { local n=0; local max=${2:-10}; local wait=${3:-5}; until eval "$1"; do n=$((n+1)); [ $n -ge $max ] && return 1; sleep $wait; done; }
@@ -94,7 +94,7 @@ BLUE_COMPOSE="$DEPLOY_DIR/docker/blue-compose.yml"
 GREEN_COMPOSE="$DEPLOY_DIR/docker/green-compose.yml"
 NGINX_CONF="$DEPLOY_DIR/docker/nginx/conf.d/app.conf"
 STATE_FILE="$DEPLOY_DIR/current_env"
-INTERNAL_HEALTH_PATH="${API_PREFIX:-/api/v1}/health/docker"
+INTERNAL_HEALTH_PATH="/${API_PREFIX:-api/v1}/health/docker"
 
 CURR="$(tr -d '\r\n' < "$STATE_FILE" 2>/dev/null || echo green)"; CURR="$(echo "$CURR" | tr 'A-Z' 'a-z')"; [ "$CURR" = green ] && PREV=blue || PREV=green
 start_and_check() {

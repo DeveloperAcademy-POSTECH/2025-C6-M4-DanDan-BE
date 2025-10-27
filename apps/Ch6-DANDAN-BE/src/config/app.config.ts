@@ -53,7 +53,7 @@ export type AppConfigType = {
 export const DEFAULT_APP_ENV = {
 	NODE_ENV: "development" as const,
 	PORT: 3000,
-	API_PREFIX: "/api/v1",
+	API_PREFIX: "api/v1",
 	APP_URL: "http://localhost:3000",
 	CORS_ORIGIN: "http://localhost:3000", // 쉼표 구분 문자열
 	LOG_LEVEL: "info",

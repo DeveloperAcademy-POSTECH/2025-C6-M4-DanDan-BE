@@ -54,6 +54,7 @@ import { AppService } from "./app.service";
 			],
 			envFilePath: [
 				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
+				// `${process.cwd()}/.env`,
 			],
 			validationSchema: Joi.object()
 				.concat(appEnvValidationSchema)
