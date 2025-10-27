@@ -53,6 +53,8 @@ services:
   seaweedfs:
     build: ./seaweedfs
     container_name: dandan-seaweedfs
+    profiles:
+      - seaweed
     env_file:
       - ../.env
     entrypoint: ["/bin/sh", "/docker-entrypoint.d/entrypoint.sh"]

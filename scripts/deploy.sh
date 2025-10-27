@@ -1,10 +1,22 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+
+# 실패 시 라인 번호와 간단 메시지 출력
+trap 'echo "[$(date "+%F %T")] ❌ Deployment failed at line $LINENO" >&2' ERR
 
 # 1) 경로/상수
 DEPLOY_DIR="${DEPLOY_DIR:-$(pwd)}"          # 환경변수 우선, 없으면 현재 디렉터리
 ENV_FILE="$DEPLOY_DIR/.env"
-DOCKER_CMD="$(command -v docker) compose"
+
+# docker compose 우선 사용, 미존재 시 docker-compose 폴백
+if docker compose version >/dev/null 2>&1; then
+  DOCKER_CMD="docker compose"
+elif docker-compose --version >/dev/null 2>&1; then
+  DOCKER_CMD="docker-compose"
+else
+  echo "docker compose / docker-compose is not available on this runner" >&2
+  exit 1
+fi
 NETWORK_NAME="dandan-network"               # 네트워크명 교체
 NGINX_COMPOSE="$DEPLOY_DIR/docker/nginx-compose.yml"
 INFRA_COMPOSE="$DEPLOY_DIR/docker/infra-compose.yml"
@@ -20,12 +32,25 @@ retry() { local n=0; local max=${2:-10}; local wait=${3:-5}; until eval "$1"; do
 
 [ -f "$ENV_FILE" ] || { echo ".env not found in $DEPLOY_DIR"; exit 1; }
 
+# 단일 실행 보장을 위한 파일 잠금(가능 시)
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$DEPLOY_DIR/.deploy.lock"
+  if ! flock -n 9; then
+    log "Another deployment is already in progress. Aborting."
+    exit 1
+  fi
+fi
+
 # 2) 네트워크 보장
 if ! docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
   log "Create network ${NETWORK_NAME}"; docker network create ${NETWORK_NAME}; fi
 
 # 3) 인프라 기동 + 헬스
-log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" up -d
+SEAWEED_PROFILE_ARGS=""
+if grep -Eq '^SEAWEED_FS_ENABLE=(true|1)$' "$ENV_FILE" 2>/dev/null; then
+  SEAWEED_PROFILE_ARGS="--profile seaweed"
+fi
+log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" $SEAWEED_PROFILE_ARGS up -d
 # 모든 핵심 인프라 컨테이너가 healthy 상태가 될 때까지 대기
 required_ctns=(dandan-postgres dandan-redis)
 if grep -Eq '^SEAWEED_FS_ENABLE=(true|1)$' "$ENV_FILE" 2>/dev/null; then
@@ -47,11 +72,11 @@ log "Current=$CURRENT, Next=$NEXT"
 
 # 6) 신규 색상 빌드/기동
 if [ "$NEXT" = "blue" ]; then
-  $DOCKER_CMD -f "$BLUE_COMPOSE" build --no-cache
+  $DOCKER_CMD -f "$BLUE_COMPOSE" build --pull
   $DOCKER_CMD --env-file "$ENV_FILE" -f "$BLUE_COMPOSE" up -d
   NEW_CTN="dandan-backend-blue"
 else
-  $DOCKER_CMD -f "$GREEN_COMPOSE" build --no-cache
+  $DOCKER_CMD -f "$GREEN_COMPOSE" build --pull
   $DOCKER_CMD --env-file "$ENV_FILE" -f "$GREEN_COMPOSE" up -d
   NEW_CTN="dandan-backend-green"
 fi
