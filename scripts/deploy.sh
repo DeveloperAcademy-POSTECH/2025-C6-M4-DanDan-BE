@@ -50,7 +50,7 @@ retry "docker exec $NEW_CTN wget -q -O - http://127.0.0.1:3000$INTERNAL_HEALTH_P
 
 # 8) Nginx 업스트림 전환
 log "Switch nginx upstream to $NEW_CTN"
-sed -i -E "s|(server dandan-backend-)(blue|green)(:3000;)|(server $NEW_CTN:3000;)|" "$NGINX_CONF"
+sed -i -E "s@server dandan-backend-(blue|green):3000;@server $NEW_CTN:3000;@" "$NGINX_CONF"
 
 # Nginx 상태에 따라 reload 또는 최초 기동
 if docker ps --format '{{.Names}}' | grep -q '^dandan-nginx$'; then
