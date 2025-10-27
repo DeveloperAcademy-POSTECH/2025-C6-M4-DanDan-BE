@@ -1,14 +1,7 @@
 {
 	"identities": [
 		{
-			"name": "dev",
-			"credentials": [
-				{ "accessKey": "SeaweedFS_dev", "secretKey": "SeaweedFS_dev_secret" }
-			],
-			"actions": ["Admin", "Read", "Write", "List"]
-		},
-		{
-			"name": "prod",
+			"name": "${SEAWEED_IAM_USER}",
 			"credentials": [
 				{
 					"accessKey": "${STORAGE_ACCESS_KEY}",

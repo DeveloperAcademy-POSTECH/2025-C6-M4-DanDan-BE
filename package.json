@@ -3,7 +3,7 @@
 	"version": "0.0.0",
 	"license": "MIT",
 	"scripts": {
-		"serve:dev": "NODE_EVN=development nx serve Ch6-DANDAN-BE --output-style=stream",
+		"serve:dev": "NODE_ENV=development nx serve Ch6-DANDAN-BE --output-style=stream",
 		"build": "nx build Ch6-DANDAN-BE",
 		"build:webpack": "cd apps/Ch6-DANDAN-BE && webpack-cli build --node-env=production",
 		"prepare": "husky",

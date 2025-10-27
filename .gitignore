@@ -59,3 +59,6 @@ logs
 /.kiro/*
 /.reference
 /.claude
+
+docker/seaweedfs/s3.json
+/docker/seaweedfs/s3.json

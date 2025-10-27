@@ -1,8 +1,3 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
-
 import { LoggingInterceptor } from "@common/interceptor";
 import { MetricsService } from "@common/service/metrics.service";
 import {
@@ -116,6 +111,9 @@ async function bootstrap() {
 			},
 		}),
 	);
+
+	// API prifix 설정
+	app.setGlobalPrefix(appConfig.apiPrefix);
 
 	// Swagger 설정 (API 문서화)
 	const config = new DocumentBuilder()

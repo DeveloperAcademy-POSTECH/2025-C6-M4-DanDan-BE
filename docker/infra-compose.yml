@@ -41,10 +41,11 @@ services:
       start_period: 30s
 
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    build: ./seaweedfs
     container_name: dandan-seaweedfs
     env_file:
       - ../.env
+    entrypoint: ["/bin/sh", "/docker-entrypoint.d/entrypoint.sh"]
     command: >-
       server
       -dir=${SEAWEED_DATA_DIR:-/data/seaweed}
@@ -59,7 +60,8 @@ services:
     volumes:
       - seaweed-data:${SEAWEED_DATA_DIR:-/data/seaweed}
       - seaweed-filer:${SEAWEED_FILER_DIR:-/data/filer}
-      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+      - ./seaweedfs/s3.json.tpl:/etc/seaweedfs/s3.json.tpl:ro
+      - ./seaweedfs/entrypoint.sh:/docker-entrypoint.d/entrypoint.sh:ro
     networks:
       - dandan-network
     restart: unless-stopped
