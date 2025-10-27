@@ -44,7 +44,7 @@ else
   NEW_CTN="dandan-backend-green"
 fi
 
-# 7) 내부 헬스 확인
+# 7) 내부 헬스 확인 -
 log "Waiting new app health"
 retry "docker exec $NEW_CTN wget -q -O - http://127.0.0.1:3000$INTERNAL_HEALTH_PATH >/dev/null 2>&1" 20 5 || { log "New app internal health failed"; exit 1; }
 
