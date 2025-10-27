@@ -133,8 +133,12 @@ fi
 log "Public health: $PUBLIC_HEALTH_URL"
 retry "curl -fsS \"$PUBLIC_HEALTH_URL\" >/dev/null" 20 5 || { log "Public health failed"; exit 1; }
 
-# 10) 이전 색상 종료 + 상태 갱신
-if [ "$CURRENT" = "green" ]; then $DOCKER_CMD -f "$GREEN_COMPOSE" down || true; else $DOCKER_CMD -f "$BLUE_COMPOSE" down || true; fi
+# 10) 이전 색상 종료(프로젝트 충돌 방지를 위해 컨테이너 명시 제거)
+if [ "$CURRENT" = "green" ]; then
+  docker rm -f dandan-backend-green >/dev/null 2>&1 || true
+else
+  docker rm -f dandan-backend-blue >/dev/null 2>&1 || true
+fi
 
 printf "%s" "$NEXT" > "$STATE_FILE"
 log "Deployment done. Active=$NEXT"
