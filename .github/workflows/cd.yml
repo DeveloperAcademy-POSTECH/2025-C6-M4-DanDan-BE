@@ -214,12 +214,12 @@ jobs:
           path: /home/${{ vars.DEPLOY_USER || 'brandnew' }}/deploy/${{ vars.PROJECT_NAME || 'PFW' }}_Deployment/logs/*.log
           retention-days: 7
 
-      - name: Remove local deploy logs
-        run: |
-          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
-          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
-          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
-          rm -f "$DEPLOY_DIR"/logs/*.log || true
+      # - name: Remove local deploy logs
+      #   run: |
+      #     DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+      #     PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+      #     DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+      #     rm -f "$DEPLOY_DIR"/logs/*.log || true
 
       - name: Post-deployment Verification
         run: |
@@ -231,6 +231,8 @@ jobs:
           echo "🌐 Nginx container health:"
           if docker ps --format '{{.Names}}' | grep -q '^dandan-nginx$'; then
             echo "✅ dandan-nginx is running"
+            echo "🧭 Containers before backend wait (all dandan-* including exited):"
+            docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E '^dandan-' || true
             # Ensure the active backend container is up before validating nginx config
             DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
             PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
@@ -274,7 +276,12 @@ jobs:
 
             if [ "$found" -ne 1 ]; then
               echo "❌ Backend container $ACTIVE_CTN is not running; nginx upstream host would not resolve."
-              docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E 'dandan-(backend|nginx)' || true
+              echo "📋 Containers at failure (all dandan-*):"
+              docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E '^dandan-' || true
+              echo "🪵 Recent backend logs (blue):"
+              docker logs --tail=120 dandan-backend-blue 2>/dev/null || true
+              echo "🪵 Recent backend logs (green):"
+              docker logs --tail=120 dandan-backend-green 2>/dev/null || true
               exit 1
             fi
 

@@ -81,6 +81,12 @@ else
   NEW_CTN="dandan-backend-green"
 fi
 
+# up 직후 상태/로그
+log "Containers after app up (dandan-*)"
+docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E '^dandan-' || true
+log "Recent logs of new app ($NEW_CTN)"
+docker logs --tail=80 "$NEW_CTN" 2>/dev/null || true
+
 # 7) 내부 헬스 확인
 log "Waiting new app health"
 retry "docker exec $NEW_CTN wget -q -O - http://127.0.0.1:3000$INTERNAL_HEALTH_PATH >/dev/null 2>&1" 20 5 || { log "New app internal health failed"; exit 1; }
@@ -132,6 +138,10 @@ if [ "$CURRENT" = "green" ]; then $DOCKER_CMD -f "$GREEN_COMPOSE" down || true; 
 
 printf "%s" "$NEXT" > "$STATE_FILE"
 log "Deployment done. Active=$NEXT"
+
+# 완료 직전 상태 재출력
+log "Containers at the end (dandan-*)"
+docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E '^dandan-' || true
 
 # 11) 이미지 정리
 docker image prune -f >/dev/null 2>&1 || true
