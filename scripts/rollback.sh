@@ -27,6 +27,6 @@ start_and_check "$PREV" || { echo "Prev color failed"; exit 1; }
 sed -i -E "s|(server dandan-backend-)(blue|green)(:3000;)|(server dandan-backend-$PREV:3000;)|" "$NGINX_CONF"
 docker exec dandan-nginx nginx -t && docker exec dandan-nginx nginx -s reload
 
-printf "%s" "$PREV" > "$STATE_FILE"
+echo "$PREV" > "$STATE_FILE"
 [ "$CURR" = green ] && $DOCKER_CMD -f "$GREEN_COMPOSE" down || $DOCKER_CMD -f "$BLUE_COMPOSE" down || true
 echo "Rolled back to $PREV"
