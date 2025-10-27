@@ -49,7 +49,6 @@ services:
       server
       -dir=${SEAWEED_DATA_DIR}
       -filer
-      -filer.dir=${SEAWEED_FILER_DIR}
       -master.replication=${SEAWEED_REPLICATION}
       -volume.max=${SEAWEED_VOLUME_MAX}
       -volume.port=${SEAWEED_VOLUME_PORT}
@@ -58,7 +57,7 @@ services:
       -s3.config=/etc/seaweedfs/s3.json
     volumes:
       - seaweed-data:${SEAWEED_DATA_DIR}
-      - seaweed-filer:${SEAWEED_FILER_DIR}
+      - seaweed-filer:${SEAWEED_FILER_DIR}   # 이 볼륨은 유지해도 됨(기본 경로로 쓰일 수 있음)
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
     networks:
       - dandan-network
