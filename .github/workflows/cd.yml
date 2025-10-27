@@ -207,6 +207,20 @@ jobs:
           set -o pipefail
           ./scripts/deploy.sh 2>&1 | tee "$LOG_FILE"
 
+      - name: Upload deploy log (retain 7 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log-${{ github.run_id }}
+          path: /home/${{ vars.DEPLOY_USER || 'brandnew' }}/deploy/${{ vars.PROJECT_NAME || 'PFW' }}_Deployment/logs/*.log
+          retention-days: 7
+
+      - name: Remove local deploy logs
+        run: |
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+          rm -f "$DEPLOY_DIR"/logs/*.log || true
+
       - name: Post-deployment Verification
         run: |
           echo "🔍 Running post-deployment verification..."

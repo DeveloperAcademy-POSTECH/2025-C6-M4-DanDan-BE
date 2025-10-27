@@ -12,6 +12,11 @@ services:
     networks:
       - dandan-network
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000${API_PREFIX:-/api/v1}/health/docker >/dev/null 2>&1 || exit 1"]
       interval: 15s

@@ -15,6 +15,11 @@ services:
     networks:
       - dandan-network
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
       interval: 10s
@@ -33,6 +38,11 @@ services:
     networks:
       - dandan-network
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" ping | grep -q PONG && redis-cli --no-auth-warning -a \"${REDIS_PASSWORD}\" info persistence | grep -q 'loading:0'"]
       interval: 10s
@@ -65,6 +75,11 @@ services:
     networks:
       - dandan-network
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:${SEAWEED_FILER_PORT:-8888}/status >/dev/null 2>&1 || exit 1"]
       interval: 15s
