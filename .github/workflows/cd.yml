@@ -221,15 +221,23 @@ jobs:
             DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
             PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
             DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
-            # Detect active color from nginx app.conf or fallback to current_env
-            if [ -f "$DEPLOY_DIR/docker/nginx/conf.d/app.conf" ]; then
+
+            # Determine ACTIVE_COLOR (prefer state file -> running containers -> nginx conf)
+            ACTIVE_COLOR=""
+            if [ -f "$DEPLOY_DIR/current_env" ]; then
+              ACTIVE_COLOR="$(cat "$DEPLOY_DIR/current_env" | tr -d '\n' | tr 'A-Z' 'a-z')"
+            fi
+            if [ -z "$ACTIVE_COLOR" ]; then
+              if docker ps --format '{{.Names}}' | grep -q '^dandan-backend-blue$'; then ACTIVE_COLOR="blue"; fi
+              if docker ps --format '{{.Names}}' | grep -q '^dandan-backend-green$'; then ACTIVE_COLOR="green"; fi
+            fi
+            if [ -z "$ACTIVE_COLOR" ] && [ -f "$DEPLOY_DIR/docker/nginx/conf.d/app.conf" ]; then
               ACTIVE_COLOR=$(grep -Eo 'dandan-backend-(blue|green):3000' "$DEPLOY_DIR/docker/nginx/conf.d/app.conf" | sed -E 's/.*dandan-backend-(blue|green):3000/\1/' | tail -n1)
             fi
-            if [ -z "$ACTIVE_COLOR" ] && [ -f "$DEPLOY_DIR/current_env" ]; then
-              ACTIVE_COLOR="$(cat "$DEPLOY_DIR/current_env")"
-            fi
+
             ACTIVE_CTN="dandan-backend-${ACTIVE_COLOR:-blue}"
             echo "🔎 Expecting active backend container: $ACTIVE_CTN"
+
             # Wait up to 60s for the backend container to be running
             found=0
             for i in {1..12}; do
@@ -238,11 +246,24 @@ jobs:
               fi
               echo "⏳ Waiting for $ACTIVE_CTN to be running... ($i/12)"; sleep 5
             done
+
+            # If the expected one isn't up, but the other color is up, switch to it for validation
+            if [ "$found" -ne 1 ]; then
+              if [ "$ACTIVE_CTN" = "dandan-backend-blue" ] && docker ps --format '{{.Names}}' | grep -q '^dandan-backend-green$'; then
+                echo "ℹ️ Detected running container dandan-backend-green; using it for verification."
+                ACTIVE_CTN="dandan-backend-green"; found=1
+              elif [ "$ACTIVE_CTN" = "dandan-backend-green" ] && docker ps --format '{{.Names}}' | grep -q '^dandan-backend-blue$'; then
+                echo "ℹ️ Detected running container dandan-backend-blue; using it for verification."
+                ACTIVE_CTN="dandan-backend-blue"; found=1
+              fi
+            fi
+
             if [ "$found" -ne 1 ]; then
               echo "❌ Backend container $ACTIVE_CTN is not running; nginx upstream host would not resolve."
               docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E 'dandan-(backend|nginx)' || true
               exit 1
             fi
+
             # Retry nginx config test to avoid transient Docker DNS timing issues
             ok=0
             for i in {1..12}; do
