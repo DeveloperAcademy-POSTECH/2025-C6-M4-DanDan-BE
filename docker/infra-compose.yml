@@ -47,24 +47,24 @@ services:
       - ../.env
     command: >-
       server
-      -dir=${SEAWEED_DATA_DIR}
+      -dir=${SEAWEED_DATA_DIR:-/data/seaweed}
       -filer
-      -filer.dir=${SEAWEED_FILER_DIR}
-      -master.replication=${SEAWEED_REPLICATION}
-      -volume.max=${SEAWEED_VOLUME_MAX}
-      -volume.port=${SEAWEED_VOLUME_PORT}
+      -filer.dir=${SEAWEED_FILER_DIR:-/data/filer}
+      -master.replication=${SEAWEED_REPLICATION:-000}
+      -volume.max=${SEAWEED_VOLUME_MAX:-5}
+      -volume.port=${SEAWEED_VOLUME_PORT:-8081}
       -s3
-      -s3.port=${SEAWEED_FILER_S3_PORT}
+      -s3.port=${SEAWEED_FILER_S3_PORT:-8333}
       -s3.config=/etc/seaweedfs/s3.json
     volumes:
-      - seaweed-data:${SEAWEED_DATA_DIR}
-      - seaweed-filer:${SEAWEED_FILER_DIR}
+      - seaweed-data:${SEAWEED_DATA_DIR:-/data/seaweed}
+      - seaweed-filer:${SEAWEED_FILER_DIR:-/data/filer}
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
     networks:
       - dandan-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:${SEAWEED_FILER_PORT}/status >/dev/null 2>&1 || exit 1"]
+      test: [ "CMD-SHELL", "wget -q -O - http://127.0.0.1:${SEAWEED_FILER_PORT:-8888}/status >/dev/null 2>&1 || exit 1" ]
       interval: 15s
       timeout: 5s
       retries: 10
