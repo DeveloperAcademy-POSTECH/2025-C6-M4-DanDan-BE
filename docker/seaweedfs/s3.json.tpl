@@ -1,7 +1,7 @@
 {
 	"identities": [
 		{
-			"name": "${SEAWEED_IAM_USER}",
+			"name": "${SEAWEED_IAM_USER:-app}",
 			"credentials": [
 				{
 					"accessKey": "${STORAGE_ACCESS_KEY}",

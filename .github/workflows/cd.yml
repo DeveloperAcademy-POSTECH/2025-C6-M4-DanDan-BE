@@ -217,7 +217,45 @@ jobs:
           echo "🌐 Nginx container health:"
           if docker ps --format '{{.Names}}' | grep -q '^dandan-nginx$'; then
             echo "✅ dandan-nginx is running"
-            docker exec dandan-nginx nginx -t && echo "✅ nginx config OK" || (echo "❌ nginx config test failed" && exit 1)
+            # Ensure the active backend container is up before validating nginx config
+            DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+            PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+            DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+            # Detect active color from nginx app.conf or fallback to current_env
+            if [ -f "$DEPLOY_DIR/docker/nginx/conf.d/app.conf" ]; then
+              ACTIVE_COLOR=$(grep -Eo 'dandan-backend-(blue|green):3000' "$DEPLOY_DIR/docker/nginx/conf.d/app.conf" | sed -E 's/.*dandan-backend-(blue|green):3000/\1/' | tail -n1)
+            fi
+            if [ -z "$ACTIVE_COLOR" ] && [ -f "$DEPLOY_DIR/current_env" ]; then
+              ACTIVE_COLOR="$(cat "$DEPLOY_DIR/current_env")"
+            fi
+            ACTIVE_CTN="dandan-backend-${ACTIVE_COLOR:-blue}"
+            echo "🔎 Expecting active backend container: $ACTIVE_CTN"
+            # Wait up to 60s for the backend container to be running
+            found=0
+            for i in {1..12}; do
+              if docker ps --format '{{.Names}}' | grep -q "^${ACTIVE_CTN}$"; then
+                found=1; break
+              fi
+              echo "⏳ Waiting for $ACTIVE_CTN to be running... ($i/12)"; sleep 5
+            done
+            if [ "$found" -ne 1 ]; then
+              echo "❌ Backend container $ACTIVE_CTN is not running; nginx upstream host would not resolve."
+              docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E 'dandan-(backend|nginx)' || true
+              exit 1
+            fi
+            # Retry nginx config test to avoid transient Docker DNS timing issues
+            ok=0
+            for i in {1..12}; do
+              if docker exec dandan-nginx nginx -t >/dev/null 2>&1; then
+                echo "✅ nginx config OK"; ok=1; break
+              fi
+              echo "⏳ Waiting for nginx config to become valid (attempt $i/12)..."; sleep 5
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "❌ nginx config test failed after retries"
+              docker exec dandan-nginx nginx -t || true
+              exit 1
+            fi
           else
             echo "❌ dandan-nginx is not running"; exit 1
           fi
