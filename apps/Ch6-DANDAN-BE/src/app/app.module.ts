@@ -36,6 +36,10 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
+import { FirebaseAdminService } from "@/auth/firebase-admin.service";
+import firebaseConfig, {
+	firebaseEnvValidationSchema,
+} from "@/config/firebase.config";
 import { StorageModule } from "@/storage/storage.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
@@ -51,6 +55,7 @@ import { AppService } from "./app.service";
 				redisConfig,
 				LoggerConfig,
 				storageConfig,
+				firebaseConfig,
 			],
 			envFilePath: [
 				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
@@ -61,7 +66,8 @@ import { AppService } from "./app.service";
 				.concat(databaseEnvValidationSchema)
 				.concat(redisEnvValidationSchema)
 				.concat(jwtEnvValidationSchema)
-				.concat(storageValidationSchema),
+				.concat(storageValidationSchema)
+				.concat(firebaseEnvValidationSchema),
 			validationOptions: {
 				abortEarly: false,
 				allowUnknown: true,
@@ -146,6 +152,7 @@ import { AppService } from "./app.service";
 	controllers: [AppController],
 	providers: [
 		AppService,
+		FirebaseAdminService,
 		SecurityMiddleware,
 		RateLimitMiddleware,
 		MetricsService,

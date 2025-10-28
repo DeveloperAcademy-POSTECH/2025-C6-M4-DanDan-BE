@@ -62,3 +62,7 @@ logs
 
 docker/seaweedfs/s3.json
 /docker/seaweedfs/s3.json
+
+#credential
+credential
+

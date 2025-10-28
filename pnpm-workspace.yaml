@@ -1,9 +1,12 @@
 autoInstallPeers: true
 
 onlyBuiltDependencies:
+  - '@firebase/util'
   - '@nestjs/core'
   - '@parcel/watcher'
   - '@scarf/scarf'
   - '@swc/core'
   - bcrypt
   - nx
+  - protobufjs
+  - unrs-resolver
