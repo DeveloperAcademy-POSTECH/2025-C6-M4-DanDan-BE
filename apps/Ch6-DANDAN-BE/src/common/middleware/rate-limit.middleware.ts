@@ -1,6 +1,6 @@
-import { APP_CONFIG_KEY } from "@config/app.config";
+import appCfg from "@config/app.config";
 import { Inject, Injectable, Logger, NestMiddleware } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 
 interface RateLimitInfo {
@@ -21,12 +21,12 @@ export class RateLimitMiddleware implements NestMiddleware {
 	private readonly windowMs: number;
 
 	constructor(
-		private configService: ConfigService,
+		@Inject(appCfg.KEY)
+		private readonly appConfig: ConfigType<typeof appCfg>,
 		@Inject(WINSTON_MODULE_NEST_PROVIDER)
 		private readonly logger: Logger,
 	) {
-		const appConfig = this.configService.get(APP_CONFIG_KEY);
-		this.maxRequests = appConfig.rateLimitMax || 100;
+		this.maxRequests = this.appConfig.rateLimitMax || 100;
 		this.windowMs = 60 * 1000; // 1분
 
 		// 주기적으로 만료된 항목 정리

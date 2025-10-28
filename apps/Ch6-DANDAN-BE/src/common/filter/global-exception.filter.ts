@@ -1,5 +1,5 @@
 import { BaseResponseDto, ErrorDetailDto } from "@common/dto";
-import { APP_CONFIG_KEY, AppConfigType } from "@config/app.config";
+import appCfg from "@config/app.config";
 import {
 	ArgumentsHost,
 	Catch,
@@ -9,7 +9,7 @@ import {
 	Inject,
 	Logger,
 } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { QueryFailedError } from "typeorm";
 
@@ -34,11 +34,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 	constructor(
 		@Inject(WINSTON_MODULE_NEST_PROVIDER)
 		private readonly logger: Logger,
-		private readonly configService: ConfigService,
+		@Inject(appCfg.KEY)
+		private readonly appConfig: ConfigType<typeof appCfg>,
 	) {
-		this.isProduction =
-			this.configService.get<AppConfigType>(APP_CONFIG_KEY).nodeEnv ===
-			"production";
+		this.isProduction = this.appConfig.nodeEnv === "production";
 	}
 
 	catch(exception: unknown, host: ArgumentsHost): void {

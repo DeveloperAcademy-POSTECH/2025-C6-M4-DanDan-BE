@@ -1,12 +1,12 @@
 import { MetricsService } from "@common/service/metrics.service";
-import { APP_CONFIG_KEY } from "@config/app.config";
+import appCfg from "@config/app.config";
 import {
 	HealthCheckResponse,
 	ServiceStatus,
 } from "@health/dto/health-check-response.dto";
 import { CACHE_MANAGER, Cache } from "@nestjs/cache-manager";
 import { Inject, Injectable, LoggerService } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import {
 	HealthIndicatorResult,
 	MemoryHealthIndicator,
@@ -20,7 +20,8 @@ export class HealthService {
 	private readonly startTime = Date.now();
 
 	constructor(
-		private readonly configService: ConfigService,
+		@Inject(appCfg.KEY)
+		private readonly appConfig: ConfigType<typeof appCfg>,
 		private readonly dataSource: DataSource,
 		@Inject(CACHE_MANAGER)
 		private readonly cacheManager: Cache,
@@ -38,14 +39,13 @@ export class HealthService {
 
 	async getBasicHealth(): Promise<HealthCheckResponse> {
 		const uptime = this.getUptime();
-		const appConfig = this.configService.get(APP_CONFIG_KEY);
 
 		return {
 			status: "ok",
 			timestamp: new Date().toISOString(),
 			uptime: uptime,
 			version: "1.0.0",
-			environment: appConfig.nodeEnv,
+			environment: this.appConfig.nodeEnv,
 			services: {
 				app: {
 					status: "healthy",
@@ -56,8 +56,6 @@ export class HealthService {
 	}
 
 	async getDetailedHealth(): Promise<HealthCheckResponse> {
-		const appConfig = this.configService.get(APP_CONFIG_KEY);
-
 		const services: Record<string, ServiceStatus> = {
 			app: {
 				status: "healthy",
@@ -168,7 +166,7 @@ export class HealthService {
 			timestamp: new Date().toISOString(),
 			uptime: this.getUptime(),
 			version: "1.0.0",
-			environment: appConfig.nodeEnv,
+			environment: this.appConfig.nodeEnv,
 			services,
 		};
 	}

@@ -3,12 +3,9 @@ import {
 	HeadBucketCommand,
 	S3Client,
 } from "@aws-sdk/client-s3";
-import {
-	STORAGE_CONFIG_KEY,
-	type StorageConfigType,
-} from "@config/file-storage.config";
+import storageCfg from "@config/file-storage.config";
 import { Inject, Injectable, OnApplicationBootstrap } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import { S3_CLIENT } from "@/storage/s3.constants";
 
 /**
@@ -18,12 +15,12 @@ import { S3_CLIENT } from "@/storage/s3.constants";
 export class StorageBootstrap implements OnApplicationBootstrap {
 	constructor(
 		@Inject(S3_CLIENT) private readonly s3: S3Client,
-		private readonly configService: ConfigService,
+		@Inject(storageCfg.KEY)
+		private readonly storageConfig: ConfigType<typeof storageCfg>,
 	) {}
 
 	async onApplicationBootstrap(): Promise<void> {
-		const { bucket } =
-			this.configService.get<StorageConfigType>(STORAGE_CONFIG_KEY)!;
+		const { bucket } = this.storageConfig;
 
 		try {
 			await this.s3.send(new HeadBucketCommand({ Bucket: bucket }));
