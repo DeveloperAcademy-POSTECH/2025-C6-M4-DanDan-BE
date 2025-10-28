@@ -146,6 +146,7 @@ import { AppService } from "./app.service";
 		}),
 
 		// Business Modules
+		FirebaseModule,
 		StorageModule,
 		HealthModule,
 	],
