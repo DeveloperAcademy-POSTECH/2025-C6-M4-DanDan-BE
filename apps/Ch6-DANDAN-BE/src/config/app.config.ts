@@ -97,6 +97,9 @@ export default registerAs(APP_CONFIG_KEY, (): AppConfigType => {
 		.map((s) => s.trim())
 		.filter(Boolean);
 
+	console.debug(`registerAs -- corsOrigins: ${corsOrigins} \n\n`);
+	console.debug(`registerAs -- corsOrigins: ${process.env.CORS_ORIGINS}`);
+
 	return {
 		nodeEnv: (process.env.NODE_ENV as NODE_ENV) ?? DEFAULT_APP_ENV.NODE_ENV,
 		port: process.env.PORT ? Number(process.env.PORT) : DEFAULT_APP_ENV.PORT,
