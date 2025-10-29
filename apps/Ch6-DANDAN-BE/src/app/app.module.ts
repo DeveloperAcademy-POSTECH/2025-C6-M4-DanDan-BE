@@ -45,9 +45,6 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
 import { AuthModule } from "@/auth/auth.module";
-import firebaseConfig, {
-	firebaseEnvValidationSchema,
-} from "@/config/firebase.config";
 import { StorageModule } from "@/storage/storage.module";
 import { UserModule } from "@/user/user.module";
 import { AppController } from "./app.controller";
@@ -64,7 +61,6 @@ import { AppService } from "./app.service";
 				redisConfig,
 				LoggerConfig,
 				storageConfig,
-				firebaseConfig,
 				jwtConfig,
 				jwtRefreshConfig,
 			],
@@ -77,8 +73,7 @@ import { AppService } from "./app.service";
 				.concat(databaseEnvValidationSchema)
 				.concat(redisEnvValidationSchema)
 				.concat(jwtEnvValidationSchema)
-				.concat(storageValidationSchema)
-				.concat(firebaseEnvValidationSchema),
+				.concat(storageValidationSchema),
 			validationOptions: {
 				abortEarly: false,
 				allowUnknown: true,
