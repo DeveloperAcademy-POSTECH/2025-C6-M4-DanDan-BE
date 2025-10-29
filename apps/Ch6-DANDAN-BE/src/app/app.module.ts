@@ -49,7 +49,7 @@ import firebaseConfig, {
 	firebaseEnvValidationSchema,
 } from "@/config/firebase.config";
 import { StorageModule } from "@/storage/storage.module";
-// import { UserModule } from "@/user/user.module";
+import { UserModule } from "@/user/user.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -160,6 +160,7 @@ import { AppService } from "./app.service";
 		// Business Modules
 		StorageModule,
 		HealthModule,
+		UserModule,
 		AuthModule,
 	],
 	controllers: [AppController],

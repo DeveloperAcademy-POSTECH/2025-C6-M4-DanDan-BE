@@ -9,7 +9,11 @@ import { ConfigService } from "@nestjs/config";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { Request } from "express";
-import { JWT_CONFIG_KEY, JwtConfigType } from "@/config/jwt.config";
+import {
+	JWT_ACCESS_PAYLOAD_TYPE,
+	JWT_CONFIG_KEY,
+	JwtConfigType,
+} from "@/config/jwt.config";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -50,9 +54,20 @@ export class JwtAuthGuard implements CanActivate {
 				issuer: (jwtCfg.signOptions as any)?.issuer,
 				audience: (jwtCfg.signOptions as any)?.audience,
 			} as any);
+
+			// 액세스 토큰 타입 검증
+			if (payload.typ !== JWT_ACCESS_PAYLOAD_TYPE) {
+				throw new UnauthorizedException(
+					"액세스 토큰 타입이 올바르지 않습니다.",
+				);
+			}
+
 			(request as any).user = payload;
 			return true;
-		} catch {
+		} catch (error) {
+			if (error instanceof UnauthorizedException) {
+				throw error;
+			}
 			throw new UnauthorizedException("액세스 토큰이 유효하지 않습니다.");
 		}
 	}

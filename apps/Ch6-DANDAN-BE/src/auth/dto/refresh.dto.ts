@@ -1,9 +1,15 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsString, Length } from "class-validator";
+import { IsNotEmpty, IsString } from "class-validator";
 
+/**
+ * 토큰 갱신 요청 DTO
+ */
 export class RefreshDto {
-	@ApiProperty({ description: "리프레시 토큰(JWT)" })
+	@ApiProperty({
+		description: "Refresh Token (JWT)",
+		example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+	})
 	@IsString()
-	@Length(10, 1000)
+	@IsNotEmpty()
 	refreshToken!: string;
 }
