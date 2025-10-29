@@ -68,6 +68,7 @@ import { AppService } from "./app.service";
 				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
 				// `${process.cwd()}/.env`,
 			],
+			// todo: 제대로 유효성 체크하는지 확인할 필요가 있음
 			validationSchema: Joi.object()
 				.concat(appEnvValidationSchema)
 				.concat(databaseEnvValidationSchema)

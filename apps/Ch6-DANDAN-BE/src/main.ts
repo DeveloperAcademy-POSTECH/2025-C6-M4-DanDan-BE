@@ -65,7 +65,7 @@ async function bootstrap() {
 				`----------------------enableCors - origin - appConfig: ${JSON.stringify(appConfig)}--------------------------\n\n\n`,
 			);
 			console.debug(
-				`----------------------enableCors - origin - appConfig.corsOrigin: ${JSON.stringify(appConfig.corsOrigin)}--------------------------`,
+				`----------------------enableCors - origin - appConfig.corsOrigin: ${JSON.stringify(appConfig.corsOrigins)}--------------------------`,
 			);
 			console.debug(
 				`----------------------enableCors - origin: ${origin}--------------------------`,
@@ -78,7 +78,7 @@ async function bootstrap() {
 			);
 
 			// 허용된 origin 목록에 있는지 확인
-			if (appConfig.corsOrigin.includes(origin)) {
+			if (appConfig.corsOrigins.includes(origin)) {
 				return callback(null, true);
 			}
 			console.debug(

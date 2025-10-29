@@ -35,7 +35,7 @@ export type AppConfigType = {
 	port: number;
 	apiPrefix: string;
 	appUrl: string;
-	corsOrigin: string[];
+	corsOrigins: string[];
 	logLevel: string;
 	logFilePath: string;
 	rateLimitMax: number;
@@ -55,7 +55,7 @@ export const DEFAULT_APP_ENV = {
 	PORT: 3000,
 	API_PREFIX: "api/v1",
 	APP_URL: "http://localhost:3000",
-	CORS_ORIGIN: "http://localhost:3000", // 쉼표 구분 문자열
+	CORS_ORIGINS: "http://localhost:3000", // 쉼표 구분 문자열
 	LOG_LEVEL: "info",
 	LOG_FILE_PATH: "logs/app.log",
 	RATE_LIMIT_MAX: 100,
@@ -69,7 +69,7 @@ export const appEnvValidationSchema = Joi.object({
 	PORT: Joi.number().port().default(DEFAULT_APP_ENV.PORT),
 	API_PREFIX: Joi.string().default(DEFAULT_APP_ENV.API_PREFIX),
 	APP_URL: Joi.string().uri().default(DEFAULT_APP_ENV.APP_URL),
-	CORS_ORIGIN: Joi.string().default(DEFAULT_APP_ENV.CORS_ORIGIN),
+	CORS_ORIGINS: Joi.string().default(DEFAULT_APP_ENV.CORS_ORIGINS),
 	LOG_LEVEL: Joi.string()
 		.valid("error", "warn", "info", "http", "verbose", "debug", "silly")
 		.default(DEFAULT_APP_ENV.LOG_LEVEL),
@@ -92,7 +92,7 @@ export const appEnvValidationSchema = Joi.object({
 });
 
 export default registerAs(APP_CONFIG_KEY, (): AppConfigType => {
-	const corsOrigin = (process.env.CORS_ORIGIN ?? DEFAULT_APP_ENV.CORS_ORIGIN)
+	const corsOrigins = (process.env.CORS_ORIGINS ?? DEFAULT_APP_ENV.CORS_ORIGINS)
 		.split(",")
 		.map((s) => s.trim())
 		.filter(Boolean);
@@ -102,7 +102,7 @@ export default registerAs(APP_CONFIG_KEY, (): AppConfigType => {
 		port: process.env.PORT ? Number(process.env.PORT) : DEFAULT_APP_ENV.PORT,
 		apiPrefix: process.env.API_PREFIX ?? DEFAULT_APP_ENV.API_PREFIX,
 		appUrl: process.env.APP_URL ?? DEFAULT_APP_ENV.APP_URL,
-		corsOrigin,
+		corsOrigins,
 		logLevel: process.env.LOG_LEVEL ?? DEFAULT_APP_ENV.LOG_LEVEL,
 		logFilePath: process.env.LOG_FILE_PATH ?? DEFAULT_APP_ENV.LOG_FILE_PATH,
 		rateLimitMax: process.env.RATE_LIMIT_MAX
