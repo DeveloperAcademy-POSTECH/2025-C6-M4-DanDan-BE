@@ -39,16 +39,26 @@ export class AuthService {
 		platform?: string;
 	}) {
 		// UserRepository를 통한 User 생성
+		console.debug("Registering guest");
 		const user = await this.userRepo.create({
 			name: input.name,
 			profileUrl: input.profileUrl ?? null,
 			isGuest: true,
 		});
+		console.debug(
+			"**End** Registering guest - register user: ",
+			JSON.stringify(user),
+		);
 
 		// 토큰 발급
 		const { accessToken, refreshToken, jti, exp } =
 			await this.issueTokens(user);
+		console.debug(
+			"issueTokens - user: ",
+			JSON.stringify({ accessToken, refreshToken, jti, exp }),
+		);
 
+		console.debug("**start** refreshTokenRepo.create");
 		// RefreshTokenRepository를 통한 RefreshToken 저장
 		await this.refreshTokenRepo.create({
 			jti,
@@ -56,6 +66,7 @@ export class AuthService {
 			user,
 			expiresAt: exp,
 		});
+		console.debug("**end** refreshTokenRepo.create");
 
 		return { user, accessToken, refreshToken };
 	}

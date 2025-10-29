@@ -25,8 +25,11 @@ export class AuthController {
 	async registerGuest(
 		@Body() dto: GuestRegisterDto,
 	): Promise<RegisterResponseDto> {
+		console.debug("start - registerGuest: ", JSON.stringify(dto));
 		const { user, accessToken, refreshToken } =
 			await this.auth.registerGuest(dto);
+		console.debug("end - registerGuest: ", { user, accessToken, refreshToken });
+
 		return { user, accessToken, refreshToken };
 	}
 
