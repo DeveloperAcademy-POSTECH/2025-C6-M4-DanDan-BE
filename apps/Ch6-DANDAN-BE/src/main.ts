@@ -62,6 +62,12 @@ async function bootstrap() {
 	app.enableCors({
 		origin: (origin, callback) => {
 			console.debug(
+				`----------------------enableCors - origin - appConfig: ${JSON.stringify(appConfig)}--------------------------\n\n\n`,
+			);
+			console.debug(
+				`----------------------enableCors - origin - appConfig.corsOrigin: ${JSON.stringify(appConfig.corsOrigin)}--------------------------`,
+			);
+			console.debug(
 				`----------------------enableCors - origin: ${origin}--------------------------`,
 			);
 			// origin이 없는 경우 (모바일 앱 등) 허용
