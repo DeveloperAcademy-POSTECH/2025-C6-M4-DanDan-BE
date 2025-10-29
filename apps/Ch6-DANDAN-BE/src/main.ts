@@ -61,13 +61,23 @@ async function bootstrap() {
 	// CORS 설정
 	app.enableCors({
 		origin: (origin, callback) => {
+			console.debug(
+				`----------------------enableCors - origin: ${origin}--------------------------`,
+			);
 			// origin이 없는 경우 (모바일 앱 등) 허용
 			if (!origin) return callback(null, true);
+
+			console.debug(
+				`----------------------enableCors 1 - origin: ${origin}--------------------------`,
+			);
 
 			// 허용된 origin 목록에 있는지 확인
 			if (appConfig.corsOrigin.includes(origin)) {
 				return callback(null, true);
 			}
+			console.debug(
+				`----------------------enableCors 2 - origin: ${origin}--------------------------`,
+			);
 
 			// 개발 환경에서는 localhost 허용
 			if (
@@ -76,6 +86,9 @@ async function bootstrap() {
 			) {
 				return callback(null, true);
 			}
+			console.debug(
+				`----------------------enableCors 3 - origin: ${origin}--------------------------`,
+			);
 
 			return callback(new Error("CORS 정책에 의해 차단되었습니다."), false);
 		},
