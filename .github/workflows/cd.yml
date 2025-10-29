@@ -109,6 +109,7 @@ jobs:
           SEAWEED_METRICS_PORT=${{ vars.SEAWEED_METRICS_PORT }}
           SEAWEED_FILER_DIR=${{ vars.SEAWEED_FILER_DIR }}
           SEAWEED_S3_DOMAIN=${{ vars.SEAWEED_S3_DOMAIN }}
+          SEAWEED_IAM_USER=${{ vars.SEAWEED_IAM_USER }}
 
           # ================= JWT =================
           JWT_SECRET=${{ secrets.JWT_SECRET }}

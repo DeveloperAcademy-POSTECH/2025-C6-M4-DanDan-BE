@@ -28,7 +28,7 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 			? envSchemaValues.LOG_LEVEL.debug
 			: envSchemaValues.LOG_LEVEL.info);
 	const logDir = process.env.LOG_DIR || "logs";
-	const serviceName = process.env.SERVICE_NAME || "abundant-life-qt-backend";
+	const serviceName = process.env.SERVICE_NAME || "dandan-backend";
 
 	// 환경별 구분
 	const isDevelopment = nodeEnv === envSchemaValues.NODE_ENV.development;

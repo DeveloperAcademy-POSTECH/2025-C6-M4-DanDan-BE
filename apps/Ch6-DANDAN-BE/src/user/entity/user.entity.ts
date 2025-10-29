@@ -4,7 +4,7 @@ import { Exclude } from "class-transformer";
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import type { RefreshToken } from "@/auth/entity/refresh-token.entity";
 
-@Entity("users")
+@Entity("user")
 export class User extends Base {
 	@ApiProperty({
 		description: "사용자 ID (UUID)",

@@ -9,7 +9,7 @@ import {
 	PrimaryGeneratedColumn,
 } from "typeorm";
 
-@Entity("refresh_tokens")
+@Entity("refresh_token")
 @Index(["user", "revoked"]) // 조회 성능 향상
 export class RefreshToken extends Base {
 	@ApiProperty({ description: "리프레시 토큰 ID (UUID)" })
