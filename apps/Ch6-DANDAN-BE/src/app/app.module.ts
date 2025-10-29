@@ -1,4 +1,5 @@
 import { GlobalExceptionFilter } from "@common/filter";
+import { JwtAuthGuard } from "@common/guard/jwt-auth.guard";
 import { TransformResponseInterceptor } from "@common/interceptor";
 import { RateLimitMiddleware } from "@common/middleware/rate-limit.middleware";
 import { SecurityMiddleware } from "@common/middleware/security.middleware";
@@ -14,7 +15,13 @@ import databaseConfig, {
 import storageConfig, {
 	storageValidationSchema,
 } from "@config/file-storage.config";
-import { jwtEnvValidationSchema } from "@config/jwt.config";
+import {
+	JWT_CONFIG_KEY,
+	JwtConfigType,
+	jwtConfig,
+	jwtEnvValidationSchema,
+	jwtRefreshConfig,
+} from "@config/jwt.config";
 import LoggerConfig, { LOGGER_CONFIG_KEY } from "@config/logger.config";
 import redisConfig, {
 	REDIS_CONFIG_KEY,
@@ -31,16 +38,18 @@ import {
 	RequestMethod,
 } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { JwtModule } from "@nestjs/jwt";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
-import { FirebaseAdminService } from "@/auth/firebase-admin.service";
+import { AuthModule } from "@/auth/auth.module";
 import firebaseConfig, {
 	firebaseEnvValidationSchema,
 } from "@/config/firebase.config";
 import { StorageModule } from "@/storage/storage.module";
+// import { UserModule } from "@/user/user.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -56,6 +65,8 @@ import { AppService } from "./app.service";
 				LoggerConfig,
 				storageConfig,
 				firebaseConfig,
+				jwtConfig,
+				jwtRefreshConfig,
 			],
 			envFilePath: [
 				`${process.cwd()}/.env.${process.env.NODE_ENV || "development"}`,
@@ -101,17 +112,18 @@ import { AppService } from "./app.service";
 			inject: [ConfigService],
 		}),
 		// Jwt Module Config
-		// JwtModule.registerAsync({
-		// 	imports: [ConfigModule],
-		// 	useFactory: (configService: ConfigService) => {
-		// 		const jwtConfig = configService.get<JwtConfigType>(JWT_CONFIG_KEY);
-		// 		return {
-		// 			secret: jwtConfig.secret,
-		// 			signOptions: jwtConfig.signOptions,
-		// 		};
-		// 	},
-		// 	inject: [ConfigService],
-		// }),
+		JwtModule.registerAsync({
+			imports: [ConfigModule],
+			useFactory: (configService: ConfigService) => {
+				const jwtConfig = configService.get<JwtConfigType>(JWT_CONFIG_KEY);
+				return {
+					secret: jwtConfig.secret,
+					signOptions: jwtConfig.signOptions,
+				};
+			},
+			inject: [ConfigService],
+			global: true,
+		}),
 		// Winston Logger Module Config
 		WinstonModule.forRootAsync({
 			imports: [ConfigModule],
@@ -146,14 +158,13 @@ import { AppService } from "./app.service";
 		}),
 
 		// Business Modules
-		FirebaseModule,
 		StorageModule,
 		HealthModule,
+		AuthModule,
 	],
 	controllers: [AppController],
 	providers: [
 		AppService,
-		FirebaseAdminService,
 		SecurityMiddleware,
 		RateLimitMiddleware,
 		MetricsService,
@@ -164,6 +175,10 @@ import { AppService } from "./app.service";
 		{
 			provide: APP_INTERCEPTOR,
 			useClass: TransformResponseInterceptor,
+		},
+		{
+			provide: APP_GUARD,
+			useClass: JwtAuthGuard,
 		},
 	],
 })

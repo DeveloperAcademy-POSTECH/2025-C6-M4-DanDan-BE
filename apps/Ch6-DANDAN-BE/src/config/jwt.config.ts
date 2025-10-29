@@ -2,28 +2,72 @@ import { registerAs } from "@nestjs/config";
 import { JwtModuleOptions } from "@nestjs/jwt";
 import Joi from "joi";
 
+type Unit =
+	| "Years"
+	| "Year"
+	| "Yrs"
+	| "Yr"
+	| "Y"
+	| "Weeks"
+	| "Week"
+	| "W"
+	| "Days"
+	| "Day"
+	| "D"
+	| "Hours"
+	| "Hour"
+	| "Hrs"
+	| "Hr"
+	| "H"
+	| "Minutes"
+	| "Minute"
+	| "Mins"
+	| "Min"
+	| "M"
+	| "Seconds"
+	| "Second"
+	| "Secs"
+	| "Sec"
+	| "s"
+	| "Milliseconds"
+	| "Millisecond"
+	| "Msecs"
+	| "Msec"
+	| "Ms";
+
+type UnitAnyCase = Unit | Uppercase<Unit> | Lowercase<Unit>;
+
+export type StringValue =
+	| `${number}`
+	| `${number}${UnitAnyCase}`
+	| `${number} ${UnitAnyCase}`;
+
 // 만약 숫자 문자열("3600")이 오면 number로, 그 외에는 소문자 문자열("1h")로 정규화
 const normalizeExpiresIn = (
 	v: string | undefined,
-	def: string,
-): string | number => {
+	def: StringValue,
+): StringValue | number => {
 	if (!v) return def;
 	const trimmed = v.trim();
 	if (/^\d+$/.test(trimmed)) return Number(trimmed);
-	return trimmed.toLowerCase();
+	return trimmed.toLowerCase() as StringValue;
 };
 
 export const JWT_ACCESS_TYPE = Symbol("ACCESS");
 export const JWT_ACCESS_PAYLOAD_TYPE = JWT_ACCESS_TYPE.toString();
 export const JWT_CONFIG_KEY = Symbol("jwt");
-export type JwtConfigType = JwtModuleOptions;
+// export type JwtConfigType = JwtModuleOptions;
+
+export interface JwtConfigType extends JwtModuleOptions {
+	secret: string;
+}
 
 // Access/Refresh 공통 기본값 상수 (개발 환경 기준)
 export const DEFAULT_JWT_ENV = {
 	JWT_SECRET: "dev-access-secret",
 	JWT_EXPIRES_IN: "1h", // jsonwebtoken/ms 포맷: 60, '60', '1h', '7d' 등 허용
 	JWT_ISS: "pohang-forest-walk",
-	JWT_AUD: "pohang-forest-walk-users",
+	JWT_AUD: "pohang-forest-walk-user",
 
 	JWT_REFRESH_SECRET: "dev-refresh-secret",
 	JWT_REFRESH_EXPIRES_IN: "7d",
@@ -35,7 +79,6 @@ export const jwtConfig = registerAs(
 	(): JwtModuleOptions => ({
 		secret: process.env.JWT_SECRET ?? DEFAULT_JWT_ENV.JWT_SECRET,
 		signOptions: {
-			// @ts-expect-error: 실제로는 문제없을 거 같은데 타입에 차이가 있을뿐임.
 			expiresIn: normalizeExpiresIn(
 				process.env.JWT_EXPIRES_IN,
 				DEFAULT_JWT_ENV.JWT_EXPIRES_IN,
@@ -51,10 +94,10 @@ export const JWT_REFRESH_PAYLOAD_TYPE = JWT_REFRESH_TYPE.toString();
 export const JWT_REFRESH_CONFIG_KEY = Symbol("jwtRefresh");
 export interface JwtRefreshConfigType {
 	secret: string;
-	expiresIn: string | number;
-	pepper: string;
+	expiresIn: number | StringValue;
 	issuer: string;
 	audience: string;
+	pepper: string;
 }
 export const jwtRefreshConfig = registerAs(
 	JWT_REFRESH_CONFIG_KEY,

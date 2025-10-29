@@ -24,7 +24,7 @@ export class MetaDto {
 	@ApiProperty({ example: "2025-10-16T01:26:00.123Z" })
 	timestamp!: string;
 
-	@ApiProperty({ example: "/users/me" })
+	@ApiProperty({ example: "/user/me" })
 	path!: string;
 
 	@ApiProperty({ example: "a5f3c6-...", required: false })

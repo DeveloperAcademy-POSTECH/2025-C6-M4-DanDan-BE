@@ -9,8 +9,8 @@ export const DEFAULT_DB_ENV = {
 	DB_DATABASE: "dandan_be",
 	DB_USERNAME: "user",
 	DB_PASSWORD: "dandan_user",
-	DB_SYNCHRONIZE: false,
-	DB_LOGGING: false,
+	DB_SYNCHRONIZE: true,
+	DB_LOGGING: true,
 	DB_SSL: false,
 	DB_POOL_MAX: 10,
 	DB_POOL_MIN: 1,
@@ -74,7 +74,8 @@ export default registerAs(DATABASE_CONFIG_KEY, (): TypeOrmModuleOptions => {
 				? Number(process.env.DB_POOL_ACQUIRE_TIMEOUT)
 				: DEFAULT_DB_ENV.DB_POOL_ACQUIRE_TIMEOUT,
 		},
-		entities: [`${__dirname}/../../**/*.entity{.ts,.js}`],
+		autoLoadEntities: true,
+		// entities: [],
 		// todo: migrations 추가하기
 	};
 });
