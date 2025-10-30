@@ -24,7 +24,7 @@ export class User extends Base {
 		description: "사용자 이름",
 		example: "산책러",
 	})
-	@Column({ type: "varchar", length: 256 })
+	@Column({ type: "varchar", length: 50 })
 	name: string;
 
 	@ApiProperty({

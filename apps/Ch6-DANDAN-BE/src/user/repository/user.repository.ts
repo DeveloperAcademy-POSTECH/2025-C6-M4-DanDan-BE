@@ -20,12 +20,16 @@ export class UserRepository {
 	 */
 	async create(data: {
 		name: string;
-		profileUrl?: string | null;
+		profileData?: {
+			profileUrl: string;
+			profileImageKey: string;
+		};
 		isGuest: boolean;
 	}): Promise<User> {
 		const user = this.repo.create({
 			name: data.name,
-			profileUrl: data.profileUrl,
+			profileUrl: data.profileData?.profileUrl,
+			profileImageKey: data.profileData?.profileImageKey,
 			isGuest: data.isGuest,
 		});
 		return this.repo.save(user);

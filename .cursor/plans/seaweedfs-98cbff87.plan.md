@@ -5,7 +5,7 @@
 
 ### 1.1 파일 업로드 서비스 생성
 
-`apps/Ch6-DANDAN-BE/src/storage/storage-upload.service.ts` 파일을 새로 생성하여 파일 업로드/삭제 로직을 구현합니다.
+`apps/Ch6-DANDAN-BE/src/storage/storage.service.ts` 파일을 새로 생성하여 파일 업로드/삭제 로직을 구현합니다.
 
 **주요 기능:**
 
@@ -19,7 +19,7 @@
 
 ```typescript
 @Injectable()
-export class StorageUploadService {
+export class StorageService {
   constructor(
     @Inject(S3_CLIENT) private readonly s3: S3Client,
     @Inject(storageCfg.KEY) private readonly storageConfig: ConfigType<typeof storageCfg>,
@@ -33,16 +33,16 @@ export class StorageUploadService {
 
 ### 1.2 StorageModule 업데이트
 
-`apps/Ch6-DANDAN-BE/src/storage/storage.module.ts`에 `StorageUploadService`를 providers와 exports에 추가합니다.
+`apps/Ch6-DANDAN-BE/src/storage/storage.module.ts`에 `StorageService`를 providers와 exports에 추가합니다.
 
 ```typescript
 providers: [
   // ... 기존 프로바이더,
-  StorageUploadService,
+  StorageService,
 ],
 exports: [
   // ... 기존 exports,
-  StorageUploadService,
+  StorageService,
 ],
 ```
 
@@ -186,8 +186,8 @@ nx run Ch6-DANDAN-BE:build
 
 ### To-dos
 
-- [ ] StorageUploadService 생성 - uploadFile, uploadFiles, deleteFile 메서드 구현
-- [ ] StorageModule에 StorageUploadService 추가 (providers, exports)
+- [ ] StorageService 생성 - uploadFile, uploadFiles, deleteFile 메서드 구현
+- [ ] StorageModule에 StorageService 추가 (providers, exports)
 - [ ] Upload 응답 DTO 생성 (UploadFileDto, UploadResponseDto)
 - [ ] StorageUploadController 생성 - profile, walk-photos 엔드포인트 구현
 - [ ] HealthService에 스토리지 헬스체크 통합

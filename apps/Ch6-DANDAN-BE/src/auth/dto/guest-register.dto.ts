@@ -1,9 +1,9 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { Exclude } from "class-transformer";
 import {
 	IsNotEmpty,
 	IsOptional,
 	IsString,
-	IsUrl,
 	MaxLength,
 	MinLength,
 } from "class-validator";
@@ -24,23 +24,11 @@ export class GuestRegisterDto {
 	@MaxLength(50, { message: "이름은 최대 50자까지 가능합니다." })
 	name!: string;
 
-	@ApiProperty({
-		description: "프로필 이미지 URL (선택)",
-		example: "https://example.com/profile.jpg",
-		required: false,
-	})
+	/**
+	 * 파일은 @UploadedFile 데코레이터로 별도 처리되므로
+	 * DTO에서는 유효성 검증 제외
+	 */
+	@Exclude()
 	@IsOptional()
-	@IsUrl({}, { message: "올바른 URL 형식이 아닙니다." })
-	@MaxLength(500)
-	profileUrl?: string;
-
-	@ApiProperty({
-		description: "플랫폼 정보 (iOS 기기 식별용)",
-		example: "iOS 17.2",
-		required: false,
-	})
-	@IsOptional()
-	@IsString()
-	@MaxLength(100)
-	platform?: string;
+	file?: Express.Multer.File;
 }

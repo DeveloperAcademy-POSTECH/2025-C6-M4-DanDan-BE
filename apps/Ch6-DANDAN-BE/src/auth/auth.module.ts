@@ -5,6 +5,7 @@ import { ConfigModule } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from "@user/user.module";
+import { StorageModule } from "@/storage/storage.module";
 import { AuthController } from "./controller/auth.controller";
 import { AuthService } from "./service/auth.service";
 
@@ -20,6 +21,7 @@ import { AuthService } from "./service/auth.service";
 		JwtModule, // AppModule에서 global로 등록되어 있으나 타입상 주입을 위해 명시
 		TypeOrmModule.forFeature([RefreshToken]),
 		UserModule, // UserRepository 사용을 위해 import
+		StorageModule,
 	],
 	controllers: [AuthController],
 	providers: [AuthService, RefreshTokenRepository],

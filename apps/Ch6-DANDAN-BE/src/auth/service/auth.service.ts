@@ -35,13 +35,12 @@ export class AuthService {
 
 	async registerGuest(input: {
 		name: string;
-		profileUrl?: string | null;
-		platform?: string;
-	}) {
+		profileData?: { profileUrl: string; profileImageKey: string };
+	}): Promise<{ user: User; accessToken: string; refreshToken: string }> {
 		// UserRepository를 통한 User 생성
 		const user = await this.userRepo.create({
 			name: input.name,
-			profileUrl: input.profileUrl ?? null,
+			profileData: input.profileData,
 			isGuest: true,
 		});
 

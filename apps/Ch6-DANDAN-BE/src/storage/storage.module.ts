@@ -6,8 +6,8 @@ import storageConfig, {
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { StorageUploadController } from "@/storage/controller/storage-upload.controller";
+import { StorageService } from "@/storage/service/storage.service";
 import { StorageTestService } from "@/storage/service/storage-test.service";
-import { StorageUploadService } from "@/storage/service/storage-upload.service";
 import { StorageBootstrap } from "@/storage/storage.bootstrap";
 import { S3_CLIENT } from "./constant/s3.constants";
 
@@ -40,8 +40,8 @@ import { S3_CLIENT } from "./constant/s3.constants";
 		},
 		StorageBootstrap,
 		StorageTestService,
-		StorageUploadService,
+		StorageService,
 	],
-	exports: [S3_CLIENT, StorageTestService, StorageUploadService],
+	exports: [S3_CLIENT, StorageTestService, StorageService],
 })
 export class StorageModule {}

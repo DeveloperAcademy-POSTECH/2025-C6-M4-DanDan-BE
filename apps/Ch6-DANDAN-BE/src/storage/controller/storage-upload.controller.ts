@@ -1,10 +1,8 @@
 import { CurrentUser } from "@common/decorator/current-user.decorator";
 import { Public } from "@common/decorator/public.decorator";
+import { profileFilePipe } from "@common/pipe/profile-file.pipe";
 import {
 	Controller,
-	FileTypeValidator,
-	MaxFileSizeValidator,
-	ParseFilePipe,
 	Post,
 	UploadedFile,
 	UploadedFiles,
@@ -20,7 +18,7 @@ import {
 } from "@nestjs/swagger";
 import type { Multer } from "multer";
 import { UploadResponseDto } from "../dto";
-import { StorageUploadService } from "../service/storage-upload.service";
+import { StorageService } from "../service/storage.service";
 
 /**
  * 파일 업로드 컨트롤러
@@ -30,7 +28,7 @@ import { StorageUploadService } from "../service/storage-upload.service";
 @ApiTags("Storage")
 @Controller("storage/upload")
 export class StorageUploadController {
-	constructor(private readonly storageUploadService: StorageUploadService) {}
+	constructor(private readonly storageUploadService: StorageService) {}
 
 	/**
 	 * 프로필 이미지 업로드 (조건부 인증)
@@ -70,19 +68,7 @@ export class StorageUploadController {
 	})
 	@UseInterceptors(FileInterceptor("file"))
 	async uploadProfile(
-		@UploadedFile(
-			new ParseFilePipe({
-				validators: [
-					new MaxFileSizeValidator({
-						maxSize: 5 * 1024 * 1024, // 5MB
-						message: "파일 크기는 5MB를 초과할 수 없습니다.",
-					}),
-					new FileTypeValidator({
-						fileType: /(image\/jpeg|image\/jpg|image\/png|image\/webp)$/,
-					}),
-				],
-			}),
-		)
+		@UploadedFile(profileFilePipe)
 		file: Express.Multer.File,
 	): Promise<UploadResponseDto> {
 		const result = await this.storageUploadService.uploadFile(
@@ -142,19 +128,7 @@ export class StorageUploadController {
 	})
 	@UseInterceptors(FilesInterceptor("files", 10)) // 최대 10개 파일
 	async uploadWalkPhotos(
-		@UploadedFiles(
-			new ParseFilePipe({
-				validators: [
-					new MaxFileSizeValidator({
-						maxSize: 5 * 1024 * 1024, // 5MB
-						message: "각 파일 크기는 5MB를 초과할 수 없습니다.",
-					}),
-					new FileTypeValidator({
-						fileType: /(image\/jpeg|image\/jpg|image\/png|image\/webp)$/,
-					}),
-				],
-			}),
-		)
+		@UploadedFiles(profileFilePipe)
 		files: Express.Multer.File[],
 		@CurrentUser() _user: { id: string; name: string },
 	): Promise<UploadResponseDto> {

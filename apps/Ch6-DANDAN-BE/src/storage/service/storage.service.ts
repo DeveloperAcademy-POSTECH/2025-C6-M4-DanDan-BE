@@ -30,7 +30,7 @@ export interface UploadResult {
  * - 프로필 이미지(단일) 및 산책 사진(다중) 업로드 지원
  */
 @Injectable()
-export class StorageUploadService {
+export class StorageService {
 	constructor(
 		@Inject(S3_CLIENT) private readonly s3: S3Client,
 		@Inject(storageCfg.KEY)
