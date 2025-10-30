@@ -27,7 +27,7 @@ export class SecurityMiddleware implements NestMiddleware {
 		];
 
 		// 허용된 봇들 (예: 모니터링 도구)
-		const allowedBots = [/googlebot/i, /bingbot/i, /uptimerobot/i];
+		const allowedBots = [/googlebot/i, /bingbot/i, /uptimerobot/i, /wget/i];
 
 		const isSuspicious = suspiciousPatterns.some((pattern) =>
 			pattern.test(userAgent),
