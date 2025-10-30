@@ -5,8 +5,8 @@ import { ConfigModule } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from "@user/user.module";
-import { AuthController } from "./auth.controller";
-import { AuthService } from "./auth.service";
+import { AuthController } from "./controller/auth.controller";
+import { AuthService } from "./service/auth.service";
 
 /**
  * Auth Module

@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { RefreshTokenRepository } from "@auth/repository";
 import { signAccessToken, signRefreshToken } from "@auth/util/jwt.util";
+import {
+	JWT_REFRESH_CONFIG_KEY,
+	JWT_REFRESH_PAYLOAD_TYPE,
+	type JwtRefreshConfigType,
+} from "@config/jwt.config";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { User } from "@user/entity/user.entity";
 import { UserRepository } from "@user/repository";
 import * as bcrypt from "bcrypt";
-import {
-	JWT_REFRESH_CONFIG_KEY,
-	JWT_REFRESH_PAYLOAD_TYPE,
-	type JwtRefreshConfigType,
-} from "@/config/jwt.config";
 
 /**
  * Auth Service

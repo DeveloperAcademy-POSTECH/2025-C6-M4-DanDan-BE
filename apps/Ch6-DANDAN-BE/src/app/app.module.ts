@@ -1,4 +1,5 @@
 import { GlobalExceptionFilter } from "@common/filter";
+import { AccessMyselfGuard } from "@common/guard/access-myself.guard";
 import { JwtAuthGuard } from "@common/guard/jwt-auth.guard";
 import { TransformResponseInterceptor } from "@common/interceptor";
 import { RateLimitMiddleware } from "@common/middleware/rate-limit.middleware";
@@ -176,6 +177,10 @@ import { AppService } from "./app.service";
 		{
 			provide: APP_GUARD,
 			useClass: JwtAuthGuard,
+		},
+		{
+			provide: APP_GUARD,
+			useClass: AccessMyselfGuard,
 		},
 	],
 })

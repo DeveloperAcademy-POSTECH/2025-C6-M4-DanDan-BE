@@ -5,9 +5,11 @@ import storageConfig, {
 } from "@config/file-storage.config";
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
+import { StorageUploadController } from "@/storage/controller/storage-upload.controller";
+import { StorageTestService } from "@/storage/service/storage-test.service";
+import { StorageUploadService } from "@/storage/service/storage-upload.service";
 import { StorageBootstrap } from "@/storage/storage.bootstrap";
-import { StorageTestService } from "@/storage/storage-test.service";
-import { S3_CLIENT } from "./s3.constants";
+import { S3_CLIENT } from "./constant/s3.constants";
 
 /**
  * StorageModule
@@ -16,6 +18,7 @@ import { S3_CLIENT } from "./s3.constants";
  */
 @Module({
 	imports: [ConfigModule.forFeature(storageConfig)],
+	controllers: [StorageUploadController],
 	providers: [
 		{
 			provide: S3_CLIENT,
@@ -37,7 +40,8 @@ import { S3_CLIENT } from "./s3.constants";
 		},
 		StorageBootstrap,
 		StorageTestService,
+		StorageUploadService,
 	],
-	exports: [S3_CLIENT, StorageTestService],
+	exports: [S3_CLIENT, StorageTestService, StorageUploadService],
 })
 export class StorageModule {}

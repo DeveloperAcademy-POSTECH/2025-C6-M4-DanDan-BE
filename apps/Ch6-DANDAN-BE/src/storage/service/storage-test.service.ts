@@ -7,7 +7,7 @@ import {
 import storageCfg from "@config/file-storage.config";
 import { Inject, Injectable } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
-import { S3_CLIENT } from "@/storage/s3.constants";
+import { S3_CLIENT } from "@/storage/constant/s3.constants";
 
 export type StorageRoundTripResult = {
 	bucket: string;

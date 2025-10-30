@@ -50,13 +50,13 @@ export class JwtAuthGuard implements CanActivate {
 
 		try {
 			const payload = this.jwt.verify(token, {
-				secret: jwtCfg.secret as string,
-				issuer: (jwtCfg.signOptions as any)?.issuer,
-				audience: (jwtCfg.signOptions as any)?.audience,
-			} as any);
+				secret: jwtCfg.secret,
+				issuer: jwtCfg.signOptions.issuer,
+				audience: jwtCfg.signOptions.audience as string,
+			});
 
 			// 액세스 토큰 타입 검증
-			if (payload.typ !== JWT_ACCESS_PAYLOAD_TYPE) {
+			if (payload.type !== JWT_ACCESS_PAYLOAD_TYPE) {
 				throw new UnauthorizedException(
 					"액세스 토큰 타입이 올바르지 않습니다.",
 				);

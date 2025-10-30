@@ -37,7 +37,7 @@ If the user wants help with fixing an error in their CI pipeline, use the follow
 - **프레임워크**: NestJS, TypeScript
 - **데이터베이스**: PostgreSQL (ORM: TypeORM)
 - **인메모리 스토어**: Redis (캐싱, 랭킹 시스템 등)
-- **파일 스토리지**: RustFS (S3 호환 오브젝트 스토리지)
+- **파일 스토리지**: SeaweedFS (S3 호환 오브젝트 스토리지)
 - **API 문서**: Swagger (OpenAPI)
 - **코드 스타일**: Biome (Formatter & Linter)
 - **인증**: Firebase 익명 로그인
@@ -46,7 +46,7 @@ If the user wants help with fixing an error in their CI pipeline, use the follow
 - **환경**: Docker 컨테이너
 - **서버**: Ubuntu 24.04
 - **배포 방식**: GitHub Actions 및 Self-hosted runner를 통한 CI/CD 자동화
-- **컨테이너 구성**: NestJS App, PostgreSQL, Redis, RustFS 각각 개별 컨테이너로 실행
+- **컨테이너 구성**: NestJS App, PostgreSQL, Redis, SeaweedFS 각각 개별 컨테이너로 실행
 - **배포 전략**: Nginx를 이용한 Blue-Green 무중단 배포
 
 ## 5. 아키텍처 및 프로그래밍 원칙

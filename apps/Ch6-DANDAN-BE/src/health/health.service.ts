@@ -14,6 +14,7 @@ import {
 } from "@nestjs/terminus";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { DataSource } from "typeorm";
+import { StorageTestService } from "@/storage/service/storage-test.service";
 
 @Injectable()
 export class HealthService {
@@ -28,6 +29,7 @@ export class HealthService {
 		private readonly metricsService: MetricsService,
 		private readonly db: TypeOrmHealthIndicator,
 		private readonly memory: MemoryHealthIndicator,
+		private readonly storageTestService: StorageTestService,
 		@Inject(WINSTON_MODULE_NEST_PROVIDER)
 		private readonly logger: LoggerService,
 	) {}
@@ -143,6 +145,35 @@ export class HealthService {
 				slowRequests: requestStats.slowRequests,
 			},
 		};
+
+		// 스토리지(SeaweedFS) 연결 확인
+		try {
+			const storageStartTime = Date.now();
+			const storageResult = await this.storageTestService.testRoundTrip();
+			const storageResponseTime = Date.now() - storageStartTime;
+
+			services.storage = {
+				status: storageResult.success ? "healthy" : "unhealthy",
+				responseTime: `${storageResponseTime}ms`,
+				details: {
+					type: "SeaweedFS",
+					bucket: storageResult.bucket,
+					endpoint: storageResult.endpoint,
+					connected: storageResult.success,
+				},
+			};
+
+			if (!storageResult.success && storageResult.error) {
+				services.storage.error = storageResult.error;
+			}
+		} catch (error) {
+			this.logger.error("Storage health check failed:", error);
+			services.storage = {
+				status: "unhealthy",
+				responseTime: "timeout",
+				error: error.message,
+			};
+		}
 
 		// 전체 헬스 체크 응답 반환
 		const allHealthy = Object.values(services).every(

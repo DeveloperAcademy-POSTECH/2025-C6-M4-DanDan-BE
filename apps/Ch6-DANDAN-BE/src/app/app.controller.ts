@@ -5,7 +5,7 @@ import { ApiOperation, ApiProperty, ApiTags } from "@nestjs/swagger";
 import {
 	type StorageRoundTripResult,
 	StorageTestService,
-} from "@/storage/storage-test.service";
+} from "@/storage/service/storage-test.service";
 import { AppService } from "./app.service";
 
 class DataResponse {

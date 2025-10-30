@@ -1,9 +1,9 @@
 import { Public } from "@common/decorator";
 import { Body, Controller, Post } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import { AuthService } from "./auth.service";
-import { GuestRegisterDto } from "./dto/guest-register.dto";
-import { RefreshDto } from "./dto/refresh.dto";
+import { GuestRegisterDto } from "../dto/guest-register.dto";
+import { RefreshDto } from "../dto/refresh.dto";
+import { AuthService } from "../service/auth.service";
 
 class AuthTokensDto {
 	accessToken!: string;

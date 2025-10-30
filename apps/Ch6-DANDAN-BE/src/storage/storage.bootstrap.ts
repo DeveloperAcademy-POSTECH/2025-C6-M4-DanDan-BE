@@ -6,7 +6,7 @@ import {
 import storageCfg from "@config/file-storage.config";
 import { Inject, Injectable, OnApplicationBootstrap } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
-import { S3_CLIENT } from "@/storage/s3.constants";
+import { S3_CLIENT } from "@/storage/constant/s3.constants";
 
 /**
  * 애플리케이션 기동 시 S3 버킷이 없으면 생성해주는 부트스트랩 프로바이더
