@@ -71,6 +71,15 @@ export class StorageTestService {
 				success: true,
 			};
 		} catch (err) {
+			console.error("S3 round-trip error:", {
+				name: (err as any)?.name,
+				message: (err as any)?.message,
+				code: (err as any)?.code,
+				$metadata: (err as any)?.$metadata,
+			});
+
+			console.error("\n\n\nS3 round-trip error:", JSON.stringify(err), " \n\n");
+
 			return {
 				bucket: this.storageConfig.bucket,
 				key,

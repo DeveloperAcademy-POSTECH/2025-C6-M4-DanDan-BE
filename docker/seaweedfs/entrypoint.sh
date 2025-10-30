@@ -6,7 +6,7 @@ set -eu
 : "${STORAGE_SECRET_KEY:?STORAGE_SECRET_KEY is required}"
 
 # 선택 환경변수: 기본 사용자명(app)으로 디폴트 세팅 후 치환에 사용
-SEAWEED_IAM_USER="${SEAWEED_IAM_USER:-app}"
+SEAWEED_IAM_USER="${SEAWEED_IAM_USER:-prod}"
 export SEAWEED_IAM_USER
 
 OUT=/etc/seaweedfs/s3.json

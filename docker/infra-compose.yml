@@ -64,11 +64,12 @@ services:
       -filer
       -master.defaultReplication=${SEAWEED_REPLICATION:-000}
       -master.port=${SEAWEED_MASTER_PORT:-9333}
-      -volume.max=${SEAWEED_VOLUME_MAX:-5}
-      -volume.port=${SEAWEED_VOLUME_PORT:-8081}
+      -volume.max=${SEAWEED_VOLUME_MAX:-30}
+      -volume.port=${SEAWEED_VOLUME_PORT:-8088}
       -s3
-      -s3.port=${SEAWEED_FILER_S3_PORT:-8333}
+      -s3.port=${SEAWEED_FILER_S3_PORT:-9000}
       -s3.config=/etc/seaweedfs/s3.json
+      -metricsPort=${SEAWEED_METRICS_PORT:-9324}
     volumes:
       - seaweed-data:${SEAWEED_DATA_DIR:-/data/seaweed}
       - seaweed-filer:${SEAWEED_FILER_DIR:-/data/filer}
