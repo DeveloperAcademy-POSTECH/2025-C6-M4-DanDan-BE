@@ -34,6 +34,7 @@ export class StorageTestService {
 	async testRoundTrip(): Promise<StorageRoundTripResult> {
 		const key = `health/test-${Date.now()}-${Math.random().toString(36).slice(2)}.txt`;
 		const body = Buffer.from("seaweedfs s3 connectivity ok", "utf8");
+		console.debug("testRoundTrip - body: ", body, " + key :", key, " \n\n");
 
 		try {
 			// 업로드
@@ -45,11 +46,13 @@ export class StorageTestService {
 					ContentType: "text/plain; charset=utf-8",
 				}),
 			);
-
+			console.debug("testRoundTrip - putRes: ", putRes, " \n\n");
 			// 메타 조회(존재 여부 확인)
 			const headRes = await this.s3.send(
 				new HeadObjectCommand({ Bucket: this.storageConfig.bucket, Key: key }),
 			);
+
+			console.debug("testRoundTrip - headRes: ", headRes, " \n\n");
 
 			// 정리(삭제)
 			await this.s3.send(
