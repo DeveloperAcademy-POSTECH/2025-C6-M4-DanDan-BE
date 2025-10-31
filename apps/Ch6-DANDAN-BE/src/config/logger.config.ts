@@ -64,6 +64,36 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 		}),
 	);
 
+	// Circular reference 안전 처리 함수
+	const safeStringify = (obj: any): string => {
+		const seen = new WeakSet();
+		return JSON.stringify(obj, (key, value) => {
+			// 함수는 제외
+			if (typeof value === "function") {
+				return undefined;
+			}
+			// circular reference 체크
+			if (typeof value === "object" && value !== null) {
+				if (seen.has(value)) {
+					return "[Circular]";
+				}
+				seen.add(value);
+			}
+			// HTTP 요청/응답 객체 필터링
+			if (
+				value &&
+				typeof value === "object" &&
+				(value.constructor?.name === "IncomingMessage" ||
+					value.constructor?.name === "ClientRequest" ||
+					value.constructor?.name === "ServerResponse" ||
+					value.constructor?.name === "Socket")
+			) {
+				return `[${value.constructor.name}]`;
+			}
+			return value;
+		});
+	};
+
 	// 운영환경용 구조화된 콘솔 포맷
 	const structuredConsoleFormat = winston.format.combine(
 		winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss.SSS" }),
@@ -72,9 +102,8 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 			({ timestamp, level, message, context, requestId, ...meta }) => {
 				const contextStr = context ? `[${context}]` : "[Application]";
 				const requestIdStr = requestId ? `[${requestId}]` : "";
-				const metaStr = Object.keys(meta).length
-					? ` ${JSON.stringify(meta)}`
-					: "";
+				const metaStr =
+					Object.keys(meta).length > 0 ? ` ${safeStringify(meta)}` : "";
 				return `${timestamp} ${contextStr}${requestIdStr} ${level}: ${message}${metaStr}`;
 			},
 		),
@@ -115,7 +144,7 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 				logEntry.security = true;
 			}
 
-			return JSON.stringify(logEntry);
+			return safeStringify(logEntry);
 		}),
 	);
 
@@ -142,7 +171,7 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 				logEntry.performance = true;
 			}
 
-			return JSON.stringify(logEntry);
+			return safeStringify(logEntry);
 		}),
 	);
 

@@ -51,7 +51,7 @@ jobs:
           echo "📝 Creating production environment configuration..."
           cat > .env << 'EOF'
           # ================= Application =================
-          HOST=${{ vars.HOST }}
+          HOST=${{ vars.HOST || '0.0.0.0' }}
           NODE_ENV=${{ vars.NODE_ENV }}
           PORT=${{ vars.PORT }}
           API_PREFIX=${{ vars.API_PREFIX }}
