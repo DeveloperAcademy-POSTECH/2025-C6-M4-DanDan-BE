@@ -155,11 +155,12 @@ async function bootstrap() {
 
 	// server 시작
 	const port = appConfig.port;
-	await app.listen(port);
+	const host = appConfig.host || "0.0.0.0";
+	await app.listen(port, host);
 
 	// const logger = new Logger("Bootstrap");
 	logger.log(
-		`🚀 애플리케이션이 실행되었습니다: http://localhost:${port}/${appConfig.apiPrefix}`,
+		`🚀 애플리케이션이 실행되었습니다: http://${host}:${port}/${appConfig.apiPrefix}`,
 	);
 
 	if (appConfig.nodeEnv === "development") {

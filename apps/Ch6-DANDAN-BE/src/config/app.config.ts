@@ -40,6 +40,7 @@ export type AppConfigType = {
 	logFilePath: string;
 	rateLimitMax: number;
 	requestSizeLimit: string;
+	host: string; // 서버 바인딩 호스트
 	firebase: {
 		projectId: string;
 		apiKey: string;
@@ -60,6 +61,7 @@ export const DEFAULT_APP_ENV = {
 	LOG_FILE_PATH: "logs/app.log",
 	RATE_LIMIT_MAX: 100,
 	REQUEST_SIZE_LIMIT: "50mb",
+	HOST: "0.0.0.0",
 } as const;
 
 export const appEnvValidationSchema = Joi.object({
@@ -82,6 +84,7 @@ export const appEnvValidationSchema = Joi.object({
 		.pattern(/^[0-9]+(kb|mb|gb)$/i)
 		.message("REQUEST_SIZE_LIMIT must be like '50mb', '500kb', '1gb'")
 		.default(DEFAULT_APP_ENV.REQUEST_SIZE_LIMIT),
+	HOST: Joi.string().default(DEFAULT_APP_ENV.HOST),
 	// Firebase (운영에서만 필수)
 	FIREBASE_PROJECT_ID: Joi.string().allow(""),
 	FIREBASE_API_KEY: Joi.string().allow(""),
@@ -113,6 +116,7 @@ export default registerAs(APP_CONFIG_KEY, (): AppConfigType => {
 			: DEFAULT_APP_ENV.RATE_LIMIT_MAX,
 		requestSizeLimit:
 			process.env.REQUEST_SIZE_LIMIT ?? DEFAULT_APP_ENV.REQUEST_SIZE_LIMIT,
+		host: process.env.HOST ?? DEFAULT_APP_ENV.HOST,
 		firebase: {
 			projectId: process.env.FIREBASE_PROJECT_ID ?? "",
 			apiKey: process.env.FIREBASE_API_KEY ?? "",
