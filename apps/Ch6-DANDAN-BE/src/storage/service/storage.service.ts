@@ -68,8 +68,9 @@ export class StorageService {
 
 		const result = await this.s3.send(command);
 
-		// forcePathStyle=true 고려한 URL 생성
-		const url = `${this.storageConfig.endpoint}/${this.storageConfig.bucket}/${key}`;
+		// 외부 클라이언트가 접근 가능한 공개 URL 생성
+		// forcePathStyle=true를 고려하여 path 형식으로 생성
+		const url = `${this.storageConfig.publicUrl}/${this.storageConfig.bucket}/${key}`;
 
 		return {
 			key,

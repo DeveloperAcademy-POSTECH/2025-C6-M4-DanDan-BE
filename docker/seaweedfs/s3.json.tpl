@@ -1,6 +1,12 @@
 {
 	"identities": [
 		{
+			"name": "anonymous",
+			"actions": [
+				"Read"
+			]
+		},
+		{
 			"name": "${SEAWEED_IAM_USER}",
 			"credentials": [
 				{
