@@ -1,5 +1,4 @@
 import { registerAs } from "@nestjs/config";
-import { JwtModuleOptions } from "@nestjs/jwt";
 import Joi from "joi";
 
 type Unit =
@@ -56,10 +55,14 @@ const normalizeExpiresIn = (
 export const JWT_ACCESS_TYPE = Symbol("ACCESS");
 export const JWT_ACCESS_PAYLOAD_TYPE = JWT_ACCESS_TYPE.toString();
 export const JWT_CONFIG_KEY = Symbol("jwt");
-// export type JwtConfigType = JwtModuleOptions;
 
-export interface JwtConfigType extends JwtModuleOptions {
+export interface JwtConfigType {
 	secret: string;
+	signOptions?: {
+		expiresIn?: number | StringValue;
+		issuer?: string;
+		audience?: string;
+	};
 }
 
 // Access/Refresh 공통 기본값 상수 (개발 환경 기준)
@@ -76,7 +79,7 @@ export const DEFAULT_JWT_ENV = {
 
 export const jwtConfig = registerAs(
 	JWT_CONFIG_KEY,
-	(): JwtModuleOptions => ({
+	(): JwtConfigType => ({
 		secret: process.env.JWT_SECRET ?? DEFAULT_JWT_ENV.JWT_SECRET,
 		signOptions: {
 			expiresIn: normalizeExpiresIn(

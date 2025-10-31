@@ -1,10 +1,7 @@
 import { S3Client } from "@aws-sdk/client-s3";
-import storageConfig, {
-	STORAGE_CONFIG_KEY,
-	type StorageConfigType,
-} from "@config/file-storage.config";
+import storageConfig from "@config/file-storage.config";
 import { Module } from "@nestjs/common";
-import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ConfigModule, ConfigType } from "@nestjs/config";
 import { StorageUploadController } from "@/storage/controller/storage-upload.controller";
 import { StorageService } from "@/storage/service/storage.service";
 import { StorageTestService } from "@/storage/service/storage-test.service";
@@ -22,21 +19,19 @@ import { S3_CLIENT } from "./constant/s3.constants";
 	providers: [
 		{
 			provide: S3_CLIENT,
-			useFactory: (configService: ConfigService) => {
-				const storage =
-					configService.get<StorageConfigType>(STORAGE_CONFIG_KEY)!;
+			useFactory: (storageCfg: ConfigType<typeof storageConfig>) => {
 				return new S3Client({
-					region: storage.region,
-					endpoint: storage.endpoint,
-					forcePathStyle: storage.forcePathStyle,
+					region: storageCfg.region,
+					endpoint: storageCfg.endpoint,
+					forcePathStyle: storageCfg.forcePathStyle,
 					credentials: {
-						accessKeyId: storage.accessKeyId,
-						secretAccessKey: storage.secretAccessKey,
+						accessKeyId: storageCfg.accessKeyId,
+						secretAccessKey: storageCfg.secretAccessKey,
 					},
 					// 참고: 프로토콜(http/https)은 endpoint 값으로 자동 결정됩니다.
 				});
 			},
-			inject: [ConfigService],
+			inject: [storageConfig.KEY],
 		},
 		StorageBootstrap,
 		StorageTestService,

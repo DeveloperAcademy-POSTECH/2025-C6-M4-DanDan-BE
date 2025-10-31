@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { RefreshTokenRepository } from "@auth/repository";
 import { signAccessToken, signRefreshToken } from "@auth/util/jwt.util";
 import {
-	JWT_REFRESH_CONFIG_KEY,
 	JWT_REFRESH_PAYLOAD_TYPE,
-	type JwtRefreshConfigType,
+	jwtConfig,
+	jwtRefreshConfig,
 } from "@config/jwt.config";
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { ConfigType } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { User } from "@user/entity/user.entity";
 import { UserRepository } from "@user/repository";
@@ -26,12 +26,11 @@ export class AuthService {
 		private readonly userRepo: UserRepository,
 		private readonly refreshTokenRepo: RefreshTokenRepository,
 		private readonly jwt: JwtService,
-		private readonly config: ConfigService,
+		@Inject(jwtConfig.KEY)
+		private readonly jwtCfg: ConfigType<typeof jwtConfig>,
+		@Inject(jwtRefreshConfig.KEY)
+		private readonly jwtRefreshCfg: ConfigType<typeof jwtRefreshConfig>,
 	) {}
-
-	private get jwtRefresh(): JwtRefreshConfigType {
-		return this.config.get<JwtRefreshConfigType>(JWT_REFRESH_CONFIG_KEY);
-	}
 
 	async registerGuest(input: {
 		name: string;
@@ -64,9 +63,9 @@ export class AuthService {
 		let payload: any;
 		try {
 			payload = await this.jwt.verifyAsync(refreshToken, {
-				secret: this.jwtRefresh.secret,
-				audience: this.jwtRefresh.audience,
-				issuer: this.jwtRefresh.issuer,
+				secret: this.jwtRefreshCfg.secret,
+				audience: this.jwtRefreshCfg.audience,
+				issuer: this.jwtRefreshCfg.issuer,
 			});
 		} catch {
 			throw new UnauthorizedException("리프레시 토큰이 유효하지 않습니다.");
@@ -96,7 +95,7 @@ export class AuthService {
 
 		// 3) 해시 일치 확인
 		const ok = await bcrypt.compare(
-			refreshToken + this.jwtRefresh.pepper,
+			refreshToken + this.jwtRefreshCfg.pepper,
 			tokenRow.hash,
 		);
 		if (!ok) {
@@ -130,7 +129,7 @@ export class AuthService {
 		const jti = randomUUID();
 		const accessToken = await signAccessToken({
 			jwt: this.jwt,
-			config: this.config,
+			jwtConfig: this.jwtCfg,
 			payload: {
 				sub: user.id,
 				name: user.name,
@@ -139,7 +138,7 @@ export class AuthService {
 
 		const refreshToken = await signRefreshToken({
 			jwt: this.jwt,
-			config: this.config,
+			jwtRefreshConfig: this.jwtRefreshCfg,
 			payload: {
 				sub: user.id,
 				name: user.name,
@@ -161,6 +160,6 @@ export class AuthService {
 	 * RefreshToken 해시화 (bcrypt + pepper)
 	 */
 	private async hashToken(token: string): Promise<string> {
-		return bcrypt.hash(token + this.jwtRefresh.pepper, 10);
+		return bcrypt.hash(token + this.jwtRefreshCfg.pepper, 10);
 	}
 }

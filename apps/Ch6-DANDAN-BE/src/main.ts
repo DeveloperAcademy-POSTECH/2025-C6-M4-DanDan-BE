@@ -1,12 +1,8 @@
 import { LoggingInterceptor } from "@common/interceptor";
 import { MetricsService } from "@common/service/metrics.service";
-import {
-	APP_CONFIG_KEY,
-	AppConfigType,
-	envSchemaValues,
-} from "@config/app.config";
+import appCfg, { envSchemaValues } from "@config/app.config";
 import { ValidationPipe } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
@@ -19,8 +15,7 @@ import { AppModule } from "./app/app.module";
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
 
-	const configService = app.get(ConfigService);
-	const appConfig = configService.get<AppConfigType>(APP_CONFIG_KEY);
+	const appConfig = app.get<ConfigType<typeof appCfg>>(appCfg.KEY);
 
 	// Winston 로거 사용 -- 이후에 커스텀 로거로 변경 가능
 	const logger = app.get(WINSTON_MODULE_NEST_PROVIDER);

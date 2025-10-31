@@ -1,9 +1,6 @@
-import type { ConfigService } from "@nestjs/config";
 import type { JwtService } from "@nestjs/jwt";
 import {
 	JWT_ACCESS_PAYLOAD_TYPE,
-	JWT_CONFIG_KEY,
-	JWT_REFRESH_CONFIG_KEY,
 	JWT_REFRESH_PAYLOAD_TYPE,
 	type JwtConfigType,
 	type JwtRefreshConfigType,
@@ -14,15 +11,14 @@ import {
  */
 export async function signAccessToken(options: {
 	jwt: JwtService;
-	config: ConfigService;
+	jwtConfig: JwtConfigType;
 	payload: {
 		sub: string;
 		name: string;
 		[key: string]: any;
 	};
 }): Promise<string> {
-	const { jwt, config, payload } = options;
-	const jwtConfig = config.get<JwtConfigType>(JWT_CONFIG_KEY);
+	const { jwt, jwtConfig, payload } = options;
 
 	return jwt.signAsync(
 		{
@@ -31,10 +27,10 @@ export async function signAccessToken(options: {
 			type: JWT_ACCESS_PAYLOAD_TYPE,
 		},
 		{
-			secret: jwtConfig?.secret as string,
-			expiresIn: jwtConfig?.signOptions?.expiresIn,
-			issuer: jwtConfig?.signOptions?.issuer,
-			audience: jwtConfig?.signOptions?.audience,
+			secret: jwtConfig.secret,
+			expiresIn: jwtConfig.signOptions?.expiresIn,
+			issuer: jwtConfig.signOptions?.issuer,
+			audience: jwtConfig.signOptions?.audience,
 		},
 	);
 }
@@ -44,7 +40,7 @@ export async function signAccessToken(options: {
  */
 export async function signRefreshToken(options: {
 	jwt: JwtService;
-	config: ConfigService;
+	jwtRefreshConfig: JwtRefreshConfigType;
 	payload: {
 		sub: string;
 		name: string;
@@ -52,10 +48,7 @@ export async function signRefreshToken(options: {
 		[key: string]: any;
 	};
 }): Promise<string> {
-	const { jwt, config, payload } = options;
-	const refreshConfig = config.get<JwtRefreshConfigType>(
-		JWT_REFRESH_CONFIG_KEY,
-	);
+	const { jwt, jwtRefreshConfig, payload } = options;
 
 	return jwt.signAsync(
 		{
@@ -64,10 +57,10 @@ export async function signRefreshToken(options: {
 			type: JWT_REFRESH_PAYLOAD_TYPE,
 		},
 		{
-			secret: refreshConfig?.secret as string,
-			expiresIn: refreshConfig?.expiresIn,
-			issuer: refreshConfig?.issuer,
-			audience: refreshConfig?.audience,
+			secret: jwtRefreshConfig.secret,
+			expiresIn: jwtRefreshConfig.expiresIn,
+			issuer: jwtRefreshConfig.issuer,
+			audience: jwtRefreshConfig.audience,
 		},
 	);
 }

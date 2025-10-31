@@ -2,25 +2,23 @@ import { IS_PUBLIC_KEY } from "@common/decorator/public.decorator";
 import {
 	CanActivate,
 	ExecutionContext,
+	Inject,
 	Injectable,
 	UnauthorizedException,
 } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ConfigType } from "@nestjs/config";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { Request } from "express";
-import {
-	JWT_ACCESS_PAYLOAD_TYPE,
-	JWT_CONFIG_KEY,
-	JwtConfigType,
-} from "@/config/jwt.config";
+import { JWT_ACCESS_PAYLOAD_TYPE, jwtConfig } from "@/config/jwt.config";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
 	constructor(
 		private readonly reflector: Reflector,
 		private readonly jwt: JwtService,
-		private readonly config: ConfigService,
+		@Inject(jwtConfig.KEY)
+		private readonly jwtCfg: ConfigType<typeof jwtConfig>,
 	) {}
 
 	canActivate(context: ExecutionContext): boolean | Promise<boolean> {
@@ -43,16 +41,15 @@ export class JwtAuthGuard implements CanActivate {
 		}
 
 		const token = match[1];
-		const jwtCfg = this.config.get<JwtConfigType>(JWT_CONFIG_KEY);
-		if (!jwtCfg?.secret) {
+		if (!this.jwtCfg?.secret) {
 			throw new UnauthorizedException("JWT 설정이 올바르지 않습니다.");
 		}
 
 		try {
 			const payload = this.jwt.verify(token, {
-				secret: jwtCfg.secret,
-				issuer: jwtCfg.signOptions.issuer,
-				audience: jwtCfg.signOptions.audience as string,
+				secret: this.jwtCfg.secret,
+				issuer: this.jwtCfg.signOptions?.issuer,
+				audience: this.jwtCfg.signOptions?.audience as string,
 			});
 
 			// 액세스 토큰 타입 검증
