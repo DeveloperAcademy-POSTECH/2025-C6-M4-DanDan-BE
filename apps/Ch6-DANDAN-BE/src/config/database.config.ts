@@ -76,8 +76,8 @@ export default registerAs(DATABASE_CONFIG_KEY, (): TypeOrmModuleOptions => {
 				? Number(process.env.DB_POOL_ACQUIRE_TIMEOUT)
 				: DEFAULT_DB_ENV.DB_POOL_ACQUIRE_TIMEOUT,
 		},
-		autoLoadEntities: true,
-		// entities: [User, RefreshToken],
+		// autoLoadEntities: true,
+		entities: [User, RefreshToken],
 		// todo: migrations 추가하기
 	};
 });
