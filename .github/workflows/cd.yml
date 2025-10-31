@@ -96,6 +96,7 @@ jobs:
           STORAGE_SECRET_KEY=${{ secrets.STORAGE_SECRET_KEY }}
           STORAGE_USE_SSL=${{ vars.STORAGE_USE_SSL }}
           STORAGE_S3_FORCE_PATH_STYLE=${{ vars.STORAGE_S3_FORCE_PATH_STYLE }}
+          STORAGE_PUBLIC_URL=${{vars.STORAGE_PUBLIC_URL}}
 
           # ================= SeaweedFS (single container) =================
           SEAWEED_FS_ENABLE=${{ vars.SEAWEED_FS_ENABLE }}
