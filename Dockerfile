@@ -5,7 +5,7 @@ FROM node:22-alpine AS base
 RUN apk add --no-cache libc6-compat python3 make g++
 
 # pnpm 설치
-RUN npm install -g pnpm@10.19.0
+RUN npm install -g pnpm@10.20.0
 
 # 작업 디렉토리 설정
 WORKDIR /app
@@ -36,7 +36,7 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 WORKDIR /app
 
 # pnpm 설치 (런타임용)
-RUN npm install -g pnpm@10.19.0
+RUN npm install -g pnpm@10.20.0
 
 # 패키지 파일들 복사
 COPY --from=base --chown=nestjs:nodejs /app/package.json ./
