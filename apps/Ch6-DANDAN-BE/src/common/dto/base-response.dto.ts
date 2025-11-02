@@ -8,7 +8,7 @@ export class ErrorDetailDto {
 	statusCode!: number;
 
 	@ApiProperty({
-		description: "에러",
+		description: "에러 코드",
 		example: "VALIDATION_ERROR",
 	})
 	error!: string;
@@ -21,38 +21,67 @@ export class ErrorDetailDto {
 }
 
 export class MetaDto {
-	@ApiProperty({ example: "2025-10-16T01:26:00.123Z" })
+	@ApiProperty({
+		description: "응답 생성 시각 (ISO 8601)",
+		example: "2025-10-16T01:26:00.123Z",
+	})
 	timestamp!: string;
 
-	@ApiProperty({ example: "/user/me" })
+	@ApiProperty({
+		description: "요청 경로",
+		example: "/api/v1/user/me",
+	})
 	path!: string;
 
-	@ApiProperty({ example: "a5f3c6-...", required: false })
-	requestId?: string; // 코릴레이션 ID
-
-	@ApiProperty({ example: "1.3.0", required: false })
-	version?: string; // 앱 버전(옵션)
-}
-
-export class BaseResponseDto<T> {
-	@ApiProperty({ example: true })
-	success!: boolean; // HTTP 2xx면 true, 그 외 false
-
-	@ApiProperty({ example: "OK" })
-	code!: string; // 비즈니스 코드(OK, USER_NOT_FOUND, DUPLICATE_EMAIL 등)
+	@ApiProperty({
+		description: "요청 추적 ID (correlation ID)",
+		example: "a5f3c6-e29b-41d4-a716-446655440000",
+		required: false,
+	})
+	requestId?: string;
 
 	@ApiProperty({
+		description: "API 버전",
+		example: "1.0.0",
+		required: false,
+	})
+	version?: string;
+}
+
+export class BaseResponseDto<T = any> {
+	@ApiProperty({
+		description: "요청 성공 여부 (HTTP 2xx: true, 그 외: false)",
+		example: true,
+	})
+	success!: boolean;
+
+	@ApiProperty({
+		description: "비즈니스 응답 코드 (OK, ERROR, USER_NOT_FOUND 등)",
+		example: "OK",
+	})
+	code!: string;
+
+	@ApiProperty({
+		description: "사람이 읽을 수 있는 응답 메시지",
 		example: "요청이 성공적으로 처리되었습니다.",
 		required: false,
 	})
-	message?: string; // 사람용 설명(클라 로직은 code 기준)
+	message?: string;
 
 	@ApiProperty({ required: false })
-	data?: T; // 성공 데이터
+	data?: T;
 
-	@ApiProperty({ type: ErrorDetailDto, isArray: true, required: false })
-	errors?: ErrorDetailDto[]; // 실패 상세(필드 단위 등)
+	@ApiProperty({
+		description: "에러 상세 정보 (검증 실패 시 필드별 에러 등)",
+		type: [ErrorDetailDto],
+		required: false,
+		default: [],
+	})
+	errors?: ErrorDetailDto[];
 
-	@ApiProperty({ type: MetaDto })
-	meta!: MetaDto; // 공통 메타정보
+	@ApiProperty({
+		description: "응답 메타 정보",
+		type: () => MetaDto,
+	})
+	meta!: MetaDto;
 }

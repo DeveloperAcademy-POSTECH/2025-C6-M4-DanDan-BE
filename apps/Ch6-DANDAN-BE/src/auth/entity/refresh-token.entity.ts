@@ -1,26 +1,34 @@
-import { Base } from "@common/entity/base.entity";
 import { ApiProperty } from "@nestjs/swagger";
 import { User } from "@user/entity/user.entity";
 import {
 	Column,
 	Entity,
 	Index,
+	JoinColumn,
 	ManyToOne,
 	PrimaryGeneratedColumn,
 } from "typeorm";
 
 @Entity("refresh_token")
 @Index(["user", "revoked"]) // 조회 성능 향상
-export class RefreshToken extends Base {
+export class RefreshToken {
 	@ApiProperty({ description: "리프레시 토큰 ID (UUID)" })
 	@PrimaryGeneratedColumn("uuid")
 	id!: string;
+
+	@ApiProperty({
+		description: "사용자 ID",
+		example: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	@Column({ type: "uuid" })
+	userId: string;
 
 	@ManyToOne(
 		() => User,
 		(user) => user.refreshTokens,
 		{ onDelete: "CASCADE" },
 	)
+	@JoinColumn({ name: "userId" })
 	user!: User;
 
 	@ApiProperty({

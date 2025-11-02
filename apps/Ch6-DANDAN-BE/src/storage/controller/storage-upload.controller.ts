@@ -1,5 +1,9 @@
 import { CurrentUser } from "@common/decorator/current-user.decorator";
 import { Public } from "@common/decorator/public.decorator";
+import {
+	ApiErrorResponseData,
+	ApiOkResponseData,
+} from "@common/decorator/swagger-response.decorator";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
 import {
 	Controller,
@@ -9,13 +13,7 @@ import {
 	UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
-import {
-	ApiBody,
-	ApiConsumes,
-	ApiOperation,
-	ApiResponse,
-	ApiTags,
-} from "@nestjs/swagger";
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Multer } from "multer";
 import { UploadResponseDto } from "../dto";
 import { StorageService } from "../service/storage.service";
@@ -57,15 +55,19 @@ export class StorageUploadController {
 			required: ["file"],
 		},
 	})
-	@ApiResponse({
-		status: 200,
-		description: "프로필 이미지 업로드 성공",
-		type: UploadResponseDto,
-	})
-	@ApiResponse({
-		status: 400,
-		description: "잘못된 파일 형식 또는 크기 초과 (이미지만 허용, 최대 5MB)",
-	})
+	@ApiOkResponseData(UploadResponseDto, "프로필 이미지 업로드 성공")
+	@ApiErrorResponseData(
+		400,
+		"잘못된 요청",
+		"VALIDATION_ERROR",
+		"잘못된 파일 형식 또는 크기 초과 (이미지만 허용, 최대 5MB)",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"파일 업로드 중 오류가 발생했습니다.",
+	)
 	@UseInterceptors(FileInterceptor("file"))
 	async uploadProfile(
 		@UploadedFile(profileFilePipe)
@@ -113,19 +115,25 @@ export class StorageUploadController {
 			required: ["files"],
 		},
 	})
-	@ApiResponse({
-		status: 200,
-		description: "산책 사진 업로드 성공",
-		type: UploadResponseDto,
-	})
-	@ApiResponse({
-		status: 400,
-		description: "잘못된 파일 형식, 크기 초과 또는 파일 개수 초과 (최대 10개)",
-	})
-	@ApiResponse({
-		status: 401,
-		description: "인증되지 않은 사용자 (JWT 토큰 필요)",
-	})
+	@ApiOkResponseData(UploadResponseDto, "산책 사진 업로드 성공")
+	@ApiErrorResponseData(
+		400,
+		"잘못된 요청",
+		"VALIDATION_ERROR",
+		"잘못된 파일 형식, 크기 초과 또는 파일 개수 초과 (최대 10개)",
+	)
+	@ApiErrorResponseData(
+		401,
+		"인증 실패",
+		"UNAUTHORIZED",
+		"인증되지 않은 사용자 (JWT 토큰 필요)",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"파일 업로드 중 오류가 발생했습니다.",
+	)
 	@UseInterceptors(FilesInterceptor("files", 10)) // 최대 10개 파일
 	async uploadWalkPhotos(
 		@UploadedFiles(profileFilePipe)

@@ -1,54 +1,46 @@
+import { BaseDto } from "@common/dto";
+import { UserResponseDto } from "@common/dto/user-response.dto";
 import { ApiProperty } from "@nestjs/swagger";
-import {
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	IsUrl,
-	IsUUID,
-	MaxLength,
-	MinLength,
-} from "class-validator";
 
-/**
- * 게스트 회원가입 요청 DTO
- */
-export class guestRegisterResponseDto {
+export class AuthTokensDto extends BaseDto {
 	@ApiProperty({
-		description: "사용자 ID (UUID)",
-		example: "123e4567-e89b-12d3-a456-426614174000",
+		description: "액세스 토큰",
+		example:
+			"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
 	})
-	@IsUUID()
-	id!: string;
+	accessToken!: string;
 
 	@ApiProperty({
-		description: "사용자 이름",
-		example: "산책러",
-		minLength: 2,
-		maxLength: 50,
+		description: "리프레시 토큰",
+		example:
+			"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
 	})
-	@IsString()
-	@IsNotEmpty()
-	@MinLength(2, { message: "이름은 최소 2자 이상이어야 합니다." })
-	@MaxLength(50, { message: "이름은 최대 50자까지 가능합니다." })
-	name: string;
+	refreshToken!: string;
+}
+
+export class guestRegisterResponseDto extends BaseDto {
+	@ApiProperty({
+		description: "회원가입된 사용자 정보",
+		example: {
+			id: "550e8400-e29b-41d4-a716-446655440000",
+			name: "산책러",
+			profileUrl: "https://example.com/profiles/image.jpg",
+			profileImageKey: "profiles/image.jpg",
+		},
+	})
+	user: UserResponseDto;
 
 	@ApiProperty({
-		description: "프로필 이미지 URL",
-		example: "https://example.com/profile.jpg",
-		required: false,
+		description: "액세스 토큰",
+		example:
+			"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
 	})
-	@IsOptional()
-	@IsUrl({}, { message: "올바른 URL 형식이 아닙니다." })
-	@MaxLength(500)
-	profileUrl?: string | null;
+	accessToken!: string;
 
 	@ApiProperty({
-		description: "프로필 이미지 키 (스토리지)",
-		example: "profiles/2badaadf-abdb-46ff-823e-cf1834217634.jpg",
-		required: false,
+		description: "리프레시 토큰",
+		example:
+			"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
 	})
-	@IsOptional()
-	@IsString()
-	@MaxLength(500)
-	profileImageKey?: string | null;
+	refreshToken!: string;
 }

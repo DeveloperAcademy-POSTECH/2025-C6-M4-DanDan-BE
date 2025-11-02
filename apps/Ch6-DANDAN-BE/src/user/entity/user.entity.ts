@@ -2,7 +2,7 @@ import { Base } from "@common/entity/base.entity";
 import { ApiProperty } from "@nestjs/swagger";
 import { Exclude } from "class-transformer";
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
-import type { RefreshToken } from "@/auth/entity/refresh-token.entity";
+import { RefreshToken } from "@/auth/entity/refresh-token.entity";
 
 @Entity("user")
 export class User extends Base {
@@ -46,6 +46,9 @@ export class User extends Base {
 	// RefreshToken과의 관계 (One User to Many RefreshTokens)
 	// API 응답에는 포함하지 않음
 	@Exclude()
-	@OneToMany("RefreshToken", "user")
+	@OneToMany(
+		() => RefreshToken,
+		(refreshToken) => refreshToken.user,
+	)
 	refreshTokens?: RefreshToken[];
 }

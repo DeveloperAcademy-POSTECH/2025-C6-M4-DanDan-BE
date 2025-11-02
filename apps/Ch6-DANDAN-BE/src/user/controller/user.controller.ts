@@ -1,3 +1,8 @@
+import {
+	ApiErrorResponseData,
+	ApiOkResponseData,
+} from "@common/decorator/swagger-response.decorator";
+import { UserResponseDto } from "@common/dto/user-response.dto";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
 import {
 	Body,
@@ -31,21 +36,21 @@ export class UserController {
 
 	@Put(":userId/profileImage")
 	@ApiOperation({
-		summary: "게스트 회원 등록 및 프로필 사진 업로드",
+		summary: "프로필 정보 및 사진 업데이트",
 		description:
-			"게스트 사용자를 등록하고 프로필 이미지를 업로드한 후 Access/Refresh 토큰을 발급합니다.",
+			"사용자의 프로필 정보(이름)를 수정하고, 선택적으로 프로필 이미지를 업로드합니다. 기존 프로필 이미지가 있는 경우 삭제됩니다.",
 	})
 	@ApiConsumes("multipart/form-data")
 	@UseInterceptors(FileInterceptor("file"))
 	@ApiBody({
-		description: "게스트 회원가입 정보 및 프로필 이미지",
+		description: "프로필 수정 정보 및 프로필 이미지",
 		schema: {
 			type: "object",
 			properties: {
 				file: {
 					type: "string",
 					format: "binary",
-					description: "프로필 이미지 파일 (최대 5MB)",
+					description: "프로필 이미지 파일 (최대 5MB, 선택사항)",
 				},
 				name: {
 					type: "string",
@@ -58,6 +63,31 @@ export class UserController {
 			required: ["name"],
 		},
 	})
+	@ApiOkResponseData(UserResponseDto, "프로필 업데이트 성공")
+	@ApiErrorResponseData(
+		400,
+		"잘못된 요청",
+		"VALIDATION_ERROR",
+		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
+	)
+	@ApiErrorResponseData(
+		401,
+		"인증 실패",
+		"UNAUTHORIZED",
+		"인증되지 않은 사용자입니다.",
+	)
+	@ApiErrorResponseData(
+		404,
+		"사용자를 찾을 수 없음",
+		"USER_NOT_FOUND",
+		"해당 사용자를 찾을 수 없습니다.",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"프로필 업데이트 중 오류가 발생했습니다.",
+	)
 	async updateUserProfile(
 		@Param("userId") userId: string,
 		@Body() dto: UpdateProfileDto,
@@ -87,22 +117,62 @@ export class UserController {
 		}
 
 		// 프로필 업데이트
-		return await this.userService.updateProfile(userId, userUpdate);
+		const updatedUser = await this.userService.updateProfile(
+			userId,
+			userUpdate,
+		);
+		return new UserResponseDto({
+			id: updatedUser.id,
+			name: updatedUser.name,
+			profileUrl: updatedUser.profileUrl,
+			profileImageKey: updatedUser.profileImageKey,
+		});
 	}
 
 	@Delete(":userId/profileImage")
+	@ApiOperation({
+		summary: "프로필 이미지 삭제",
+		description:
+			"사용자의 프로필 이미지를 삭제합니다. 스토리지에서 파일을 삭제하고 DB의 프로필 URL 정보를 null로 설정합니다.",
+	})
+	@ApiOkResponseData(UserResponseDto, "프로필 이미지 삭제 성공")
+	@ApiErrorResponseData(
+		401,
+		"인증 실패",
+		"UNAUTHORIZED",
+		"인증되지 않은 사용자입니다.",
+	)
+	@ApiErrorResponseData(
+		404,
+		"사용자를 찾을 수 없음",
+		"USER_NOT_FOUND",
+		"해당 사용자를 찾을 수 없습니다.",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"프로필 이미지 삭제 중 오류가 발생했습니다.",
+	)
 	async deleteUserProfileImage(@Param("userId") userId: string) {
 		const user = await this.userService.findById(userId);
 		if (user.profileImageKey) {
 			await this.storageService.deleteFile(user.profileImageKey);
 		}
 
-		return await this.userService.updateProfile(userId, {
+		const updatedUser = await this.userService.updateProfile(userId, {
 			name: user.name,
 			profileData: {
 				profileUrl: null,
 				profileImageKey: null,
 			},
+		});
+
+		return new UserResponseDto({
+			id: updatedUser.id,
+			name: updatedUser.name,
+			profileUrl: updatedUser.profileUrl,
+			profileImageKey: updatedUser.profileImageKey,
 		});
 	}
 }

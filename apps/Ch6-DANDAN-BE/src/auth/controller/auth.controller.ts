@@ -1,4 +1,13 @@
+import {
+	AuthTokensDto,
+	guestRegisterResponseDto,
+} from "@auth/dto/guest-register-response.dto";
 import { Public } from "@common/decorator";
+import {
+	ApiErrorResponseData,
+	ApiOkResponseData,
+} from "@common/decorator/swagger-response.decorator";
+import { UserResponseDto } from "@common/dto/user-response.dto";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
 import {
 	Body,
@@ -16,15 +25,6 @@ import {
 import { GuestRegisterDto } from "../dto/guest-register.dto";
 import { RefreshDto } from "../dto/refresh.dto";
 import { AuthService } from "../service/auth.service";
-
-class AuthTokensDto {
-	accessToken!: string;
-	refreshToken!: string;
-}
-
-class RegisterResponseDto extends AuthTokensDto {
-	user!: any; // Swagger 단순화를 위해 any, 실제 앱에서는 User 응답 DTO 구성 권장
-}
 
 @ApiTags("auth")
 @Controller("auth")
@@ -64,11 +64,24 @@ export class AuthController {
 			required: ["name"],
 		},
 	})
+	@ApiOkResponseData(guestRegisterResponseDto, "게스트 회원 등록 성공")
+	@ApiErrorResponseData(
+		400,
+		"잘못된 요청",
+		"VALIDATION_ERROR",
+		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"회원 등록 중 오류가 발생했습니다.",
+	)
 	async registerGuest(
 		@Body() dto: GuestRegisterDto,
 		@UploadedFile(profileFilePipe)
 		file?: Express.Multer.File,
-	): Promise<RegisterResponseDto> {
+	): Promise<guestRegisterResponseDto> {
 		let input: {
 			name: string;
 			profileData?: { profileUrl: string; profileImageKey: string };
@@ -94,7 +107,16 @@ export class AuthController {
 		const { user, accessToken, refreshToken } =
 			await this.authService.registerGuest(input);
 
-		return { user, accessToken, refreshToken };
+		return new guestRegisterResponseDto({
+			accessToken,
+			refreshToken,
+			user: new UserResponseDto({
+				id: user.id,
+				name: user.name,
+				profileUrl: user.profileUrl,
+				profileImageKey: user.profileImageKey,
+			}),
+		});
 	}
 
 	@Public()
@@ -102,10 +124,23 @@ export class AuthController {
 	@ApiOperation({
 		summary: "리프레시 토큰으로 액세스/리프레시 토큰 재발급(회전)",
 	})
+	@ApiOkResponseData(AuthTokensDto, "토큰 재발급 성공")
+	@ApiErrorResponseData(
+		401,
+		"인증 실패",
+		"INVALID_REFRESH_TOKEN",
+		"유효하지 않거나 만료된 리프레시 토큰입니다.",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"토큰 재발급 중 오류가 발생했습니다.",
+	)
 	async refresh(@Body() dto: RefreshDto): Promise<AuthTokensDto> {
 		const { accessToken, refreshToken } = await this.authService.refresh(
 			dto.refreshToken,
 		);
-		return { accessToken, refreshToken };
+		return new AuthTokensDto({ accessToken, refreshToken });
 	}
 }
