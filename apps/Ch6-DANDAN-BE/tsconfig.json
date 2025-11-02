@@ -23,10 +23,13 @@
 			"@config/*": ["src/config/*"],
 			"@shared/*": ["src/shared/*"],
 			"@common/*": ["src/common/*"],
-			"@entity/*": ["src/entity/*"],
 			"@env/*": ["src/env/*"],
 			"@migration/*": ["src/migration/*"],
-			"@user/*": ["src/user/*"]
+			"@user/*": ["src/user/*"],
+			"@zone/*": ["src/zone/*"],
+			"@walk/*": ["src/walk/*"],
+			"@storage/*": ["src/storage/*"],
+			"@conquest/*": ["src/conquest/*"]
 		}
 	}
 }
