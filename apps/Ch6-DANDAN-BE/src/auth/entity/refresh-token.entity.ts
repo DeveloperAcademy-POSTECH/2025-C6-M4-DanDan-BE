@@ -2,6 +2,7 @@ import { ApiProperty } from "@nestjs/swagger";
 import { User } from "@user/entity/user.entity";
 import {
 	Column,
+	CreateDateColumn,
 	Entity,
 	Index,
 	JoinColumn,
@@ -10,7 +11,6 @@ import {
 } from "typeorm";
 
 @Entity("refresh_token")
-@Index(["user", "revoked"]) // 조회 성능 향상
 export class RefreshToken {
 	@ApiProperty({ description: "리프레시 토큰 ID (UUID)" })
 	@PrimaryGeneratedColumn("uuid")
@@ -20,6 +20,7 @@ export class RefreshToken {
 		description: "사용자 ID",
 		example: "123e4567-e89b-12d3-a456-426614174000",
 	})
+	@Index()
 	@Column({ type: "uuid" })
 	userId: string;
 
@@ -36,21 +37,26 @@ export class RefreshToken {
 		example: "8b2b7a5b-5b7c-4f6e-a1ff-2f5a9d6e2c3d",
 	})
 	@Index({ unique: true })
-	@Column({ type: "varchar", length: 64, unique: true })
+	@Column({ type: "varchar", length: 255, unique: true })
 	jti!: string;
 
 	@ApiProperty({
 		description: "리프레시 토큰 원문에 대한 해시(bcrypt)",
 		example: "$2b$10$...",
 	})
-	@Column({ type: "varchar", length: 256 })
+	@Column({ type: "varchar", length: 500 })
 	hash!: string;
 
 	@ApiProperty({ description: "만료 일시", type: String })
+	@Index()
 	@Column({ type: "timestamptz" })
 	expiresAt!: Date;
 
 	@ApiProperty({ description: "폐기 여부", default: false })
 	@Column({ type: "boolean", default: false })
 	revoked!: boolean;
+
+	@ApiProperty({ description: "생성 일시", type: String })
+	@CreateDateColumn({ type: "timestamptz" })
+	createdAt: Date;
 }

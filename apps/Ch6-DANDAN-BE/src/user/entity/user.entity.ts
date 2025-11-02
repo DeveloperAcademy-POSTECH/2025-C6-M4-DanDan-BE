@@ -1,7 +1,13 @@
 import { Base } from "@common/entity/base.entity";
 import { ApiProperty } from "@nestjs/swagger";
 import { Exclude } from "class-transformer";
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import {
+	Column,
+	Entity,
+	Index,
+	OneToMany,
+	PrimaryGeneratedColumn,
+} from "typeorm";
 import { RefreshToken } from "@/auth/entity/refresh-token.entity";
 
 @Entity("user")
@@ -24,7 +30,8 @@ export class User extends Base {
 		description: "사용자 이름",
 		example: "산책러",
 	})
-	@Column({ type: "varchar", length: 50 })
+	@Index()
+	@Column({ type: "varchar", length: 100 })
 	name: string;
 
 	@ApiProperty({
@@ -32,7 +39,7 @@ export class User extends Base {
 		example: "https://example.com/profile.jpg",
 		required: false,
 	})
-	@Column({ nullable: true, type: "varchar", length: 256 })
+	@Column({ nullable: true, type: "varchar", length: 255 })
 	profileUrl?: string | null;
 
 	@ApiProperty({
@@ -40,8 +47,24 @@ export class User extends Base {
 		example: "profiles/user-123.jpg",
 		required: false,
 	})
-	@Column({ nullable: true, type: "varchar", length: 256 })
+	@Column({ nullable: true, type: "varchar", length: 255 })
 	profileImageKey?: string | null;
+
+	@ApiProperty({
+		description: "총 승리 횟수",
+		example: 3,
+		default: 0,
+	})
+	@Column({ type: "int", default: 0, comment: "총 승리 횟수" })
+	totalVictoryCount: number;
+
+	@ApiProperty({
+		description: "누적 총점",
+		example: 245,
+		default: 0,
+	})
+	@Column({ type: "int", default: 0, comment: "누적 총점" })
+	totalScore: number;
 
 	// RefreshToken과의 관계 (One User to Many RefreshTokens)
 	// API 응답에는 포함하지 않음
