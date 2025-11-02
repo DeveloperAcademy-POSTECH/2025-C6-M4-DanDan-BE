@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { AppDataSource } from "../../config/typeorm-cli.config";
+import { AppDataSource } from "@config/typeorm-cli.config";
 import { ConquestPeriodSeeder } from "./conquest-period.seeder";
 import { TeamSeeder } from "./team.seeder";
 import { ZoneSeeder } from "./zone.seeder";

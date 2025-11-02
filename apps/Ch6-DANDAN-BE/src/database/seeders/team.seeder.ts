@@ -1,5 +1,5 @@
+import { Team } from "@conquest/entity/team.entity";
 import { DataSource } from "typeorm";
-import { Team } from "../../conquest/entity/team.entity";
 
 /**
  * Team Seeder
