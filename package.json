@@ -14,7 +14,7 @@
 		"format:fix": "biome format --write",
 		"check": "biome check",
 		"check:fix": "biome check --write",
-		"typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js",
+		"typeorm": "ts-node --project apps/Ch6-DANDAN-BE/tsconfig.json -r tsconfig-paths/register ./node_modules/typeorm/cli.js",
 		"migration:generate": "pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:generate",
 		"migration:create": "pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:create",
 		"migration:run:dev": "NODE_ENV=development pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:run",

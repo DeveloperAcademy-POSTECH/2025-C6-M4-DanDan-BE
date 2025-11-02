@@ -31,5 +31,12 @@
 			"@storage/*": ["src/storage/*"],
 			"@conquest/*": ["src/conquest/*"]
 		}
+	},
+	"ts-node": {
+		"require": ["tsconfig-paths/register"],
+		"transpileOnly": true,
+		"compilerOptions": {
+			"module": "commonjs"
+		}
 	}
 }

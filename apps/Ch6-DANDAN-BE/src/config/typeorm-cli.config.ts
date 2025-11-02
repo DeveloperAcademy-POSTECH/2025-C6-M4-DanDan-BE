@@ -2,14 +2,12 @@ import { join } from "node:path";
 import { config } from "dotenv";
 import { DataSource } from "typeorm";
 
-// .env 파일 로드
-config({
-	path: join(
-		__dirname,
-		"../../",
-		`.env.${process.env.NODE_ENV || "development"}`,
-	),
-});
+// .env 파일 로드 (프로젝트 루트 기준)
+const envPath = join(
+	process.cwd(),
+	`.env.${process.env.NODE_ENV || "development"}`,
+);
+config({ path: envPath });
 
 /**
  * TypeORM CLI용 DataSource 설정
@@ -28,9 +26,16 @@ export const AppDataSource = new DataSource({
 	username: process.env.DB_USERNAME || "dev-user",
 	password: process.env.DB_PASSWORD || "dev-password",
 	// Entity 파일 경로 (컴파일된 JS 파일)
-	entities: [join(__dirname, "../**/*.entity{.ts,.js}")],
+	entities: [
+		join(process.cwd(), "apps/Ch6-DANDAN-BE/src/**/*.entity{.ts,.js}"),
+	],
 	// Migration 파일 경로
-	migrations: [join(__dirname, "../database/migrations/*{.ts,.js}")],
+	migrations: [
+		join(
+			process.cwd(),
+			"apps/Ch6-DANDAN-BE/src/database/migrations/*{.ts,.js}",
+		),
+	],
 	// Migration 실행 시 로깅
 	logging: process.env.DB_LOGGING === "true",
 	// SSL 설정
