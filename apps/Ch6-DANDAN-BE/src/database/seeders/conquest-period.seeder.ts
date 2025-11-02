@@ -1,8 +1,8 @@
+import { DataSource } from "typeorm";
 import {
 	ConquestPeriod,
 	ConquestPeriodStatus,
-} from "@conquest/entity/conquest-period.entity";
-import { DataSource } from "typeorm";
+} from "../../conquest/entity/conquest-period.entity";
 
 /**
  * ConquestPeriod Seeder

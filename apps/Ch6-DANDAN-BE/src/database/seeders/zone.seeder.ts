@@ -1,5 +1,5 @@
-import { Zone } from "@zone/entity/zone.entity";
 import { DataSource } from "typeorm";
+import { Zone } from "../../zone/entity/zone.entity";
 
 /**
  * Zone Seeder
