@@ -186,7 +186,6 @@ CREATE TABLE "daily_zone_check" (
 CREATE TABLE "period_team_map" (
 "id" uuid PRIMARY KEY,
 "period_id" uuid NOT NULL,
-"team_id" uuid NOT NULL,
 "map_image_url" varchar(255) NOT NULL,
 "map_image_key" varchar(255) NOT NULL,
 "created_at" timestamp DEFAULT (now())
@@ -271,7 +270,7 @@ CREATE INDEX "idx_user_daily" ON "daily_zone_check" ("user_id", "check_date");
 
 CREATE INDEX "idx_user_zone_daily" ON "daily_zone_check" ("user_id", "zone_id", "check_date");
 
-CREATE UNIQUE INDEX ON "period_team_map" ("period_id", "team_id");
+CREATE UNIQUE INDEX ON "period_team_map" ("period_id");
 
 CREATE INDEX ON "rank_snapshot" ("period_id");
 
@@ -369,8 +368,6 @@ COMMENT ON COLUMN "daily_zone_check"."is_score_acquired" IS '점수 획득 여�
 
 COMMENT ON COLUMN "period_team_map"."period_id" IS 'FK to conquest_period';
 
-COMMENT ON COLUMN "period_team_map"."team_id" IS 'FK to team';
-
 COMMENT ON COLUMN "period_team_map"."map_image_url" IS 'S3 지도 이미지 URL';
 
 COMMENT ON COLUMN "period_team_map"."map_image_key" IS 'S3 객체 키';
@@ -432,8 +429,6 @@ ALTER TABLE "daily_zone_check" ADD FOREIGN KEY ("user_id") REFERENCES "user" ("i
 ALTER TABLE "daily_zone_check" ADD FOREIGN KEY ("zone_id") REFERENCES "zone" ("id");
 
 ALTER TABLE "period_team_map" ADD FOREIGN KEY ("period_id") REFERENCES "conquest_period" ("id") ON DELETE CASCADE;
-
-ALTER TABLE "period_team_map" ADD FOREIGN KEY ("team_id") REFERENCES "team" ("id");
 
 ALTER TABLE "rank_snapshot" ADD FOREIGN KEY ("period_id") REFERENCES "conquest_period" ("id") ON DELETE CASCADE;
 
@@ -807,11 +802,10 @@ conquest_period (1-week cycle)
   ├─→ user_period_status
   ├─→ zone_conquest_status (zone conquest state)
   ├─→ zone_team_score (zone team score aggregation)
-  └─→ period_team_map (team map images) 🆕
+  └─→ period_team_map (conquest map image) 🆕
 
 team (White, Blue)
-  ├─→ user_period_status
-  └─→ period_team_map 🆕
+  └─→ user_period_status
 
 zone (15 zones)
   ├─→ walk_completion
@@ -1063,15 +1057,14 @@ Table daily_zone_check {
 Table period_team_map {
   id uuid [pk]
   period_id uuid [not null]
-  team_id uuid [not null]
-  
+
   map_image_url varchar(255) [not null]
   map_image_key varchar(255) [not null]
-  
+
   created_at timestamp [default: `now()`]
-  
+
   indexes {
-    (period_id, team_id) [unique]
+    period_id [unique]
   }
 }
 
@@ -1128,7 +1121,6 @@ Ref: zone_conquest_status.leading_team_id > team.id
 Ref: daily_zone_check.user_id > user.id [delete: cascade]
 Ref: daily_zone_check.zone_id > zone.id
 Ref: period_team_map.period_id > conquest_period.id [delete: cascade]
-Ref: period_team_map.team_id > team.id
 Ref: rank_snapshot.period_id > conquest_period.id [delete: cascade]
 Ref: rank_snapshot.user_id > user.id
 Ref: rank_snapshot.team_id > team.id
@@ -1544,45 +1536,44 @@ Response:
 }
 ```
 
-### 12. period_team_map - Team Map Images 🆕
+### 12. period_team_map - Conquest Map Image 🆕
 
-**Purpose**: Store visualized map images of team conquests per period
+**Purpose**: Store visualized conquest map image showing all team conquests for each period
+
+**Design Rationale**:
+- All users see the same conquest map (unified view of all team conquests)
+- No need for team-specific maps or per-user maps
+- One map per period shows the complete conquest status
 
 **Storage Efficiency**:
 - ❌ Per user: 100 users × 10 weeks = 1,000 images
-- ✅ Per team: 2 teams × 10 weeks = 20 images (98% savings!)
+- ❌ Per team: 2 teams × 10 weeks = 20 images
+- ✅ Per period: 1 map × 10 weeks = 10 images (99% savings!)
 
 **Generation**:
 ```typescript
-async generateTeamMapImages(periodId: string) {
-  const teams = await this.teamRepo.find();
-  
-  for (const team of teams) {
-    // 1. Get conquered zones
-    const conqueredZones = await this.zoneConquestStatusRepo.find({
-      where: { period_id: periodId, leading_team_id: team.id },
-      relations: ['zone'],
-    });
-    
-    // 2. Generate map image (Node Canvas or Mapbox API)
-    const mapImageBuffer = await this.generateMapImage(
-      conqueredZones.map(z => z.zone),
-      team.team_color,
-    );
-    
-    // 3. Upload to SeaweedFS
-    const mapImageKey = `maps/${periodId}/${team.id}.png`;
-    await this.seaweedFSService.upload(mapImageKey, mapImageBuffer);
-    const mapImageUrl = await this.seaweedFSService.getUrl(mapImageKey);
-    
-    // 4. Save to period_team_map
-    await this.periodTeamMapRepo.save({
-      period_id: periodId,
-      team_id: team.id,
-      map_image_url: mapImageUrl,
-      map_image_key: mapImageKey,
-    });
-  }
+async generateConquestMapImage(periodId: string) {
+  // 1. Get all zone conquest statuses
+  const zoneStatuses = await this.zoneConquestStatusRepo.find({
+    where: { period_id: periodId },
+    relations: ['zone', 'leading_team'],
+  });
+
+  // 2. Generate unified map image showing all team conquests
+  // Each zone is colored by its leading team
+  const mapImageBuffer = await this.generateMapImage(zoneStatuses);
+
+  // 3. Upload to SeaweedFS
+  const mapImageKey = `maps/${periodId}/conquest-map.png`;
+  await this.seaweedFSService.upload(mapImageKey, mapImageBuffer);
+  const mapImageUrl = await this.seaweedFSService.getUrl(mapImageKey);
+
+  // 4. Save to period_team_map
+  await this.periodTeamMapRepo.save({
+    period_id: periodId,
+    map_image_url: mapImageUrl,
+    map_image_key: mapImageKey,
+  });
 }
 ```
 
@@ -1669,7 +1660,7 @@ Response:
       zones_conquered: 9,
       is_winner: true,
       is_top_contributor: true,
-      map_image_url: "https://..."  // 🎯 Team map
+      map_image_url: "https://..."  // 🎯 Conquest map
     },
     ...
   ]
@@ -1938,24 +1929,25 @@ import { DataSource, Repository } from 'typeorm';
 import { User } from '../entity/user.entity';
 
 @Injectable()
-export class UserRepository extends Repository<User> {
-  constructor(private dataSource: DataSource) {
-    super(User, dataSource.createEntityManager());
-  }
+export class UserRepository {
+  constructor(
+    @InjectRepository(User)
+    private readonly repo: Repository<User>,
+  ) {}
 
   async findByIdWithProfile(userId: string): Promise<User | null> {
-    return await this.findOne({
+    return await this.repo.findOne({
       where: { id: userId },
       select: ['id', 'name', 'profile_url', 'total_victory_count', 'total_score', 'is_guest'],
     });
   }
 
   async incrementTotalScore(userId: string, points: number): Promise<void> {
-    await this.increment({ id: userId }, 'total_score', points);
+    await this.repo.increment({ id: userId }, 'total_score', points);
   }
 
   async incrementVictoryCount(userId: string): Promise<void> {
-    await this.increment({ id: userId }, 'total_victory_count', 1);
+    await this.repo.increment({ id: userId }, 'total_victory_count', 1);
   }
 }
 ```

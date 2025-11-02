@@ -1,7 +1,5 @@
-import { RefreshToken } from "@auth/entity/refresh-token.entity";
 import { registerAs } from "@nestjs/config";
 import { TypeOrmModuleOptions } from "@nestjs/typeorm";
-import { User } from "@user/entity/user.entity";
 import Joi from "joi";
 
 export const DATABASE_CONFIG_KEY = Symbol("database");
@@ -76,8 +74,7 @@ export default registerAs(DATABASE_CONFIG_KEY, (): TypeOrmModuleOptions => {
 				? Number(process.env.DB_POOL_ACQUIRE_TIMEOUT)
 				: DEFAULT_DB_ENV.DB_POOL_ACQUIRE_TIMEOUT,
 		},
-		// autoLoadEntities: true,
-		entities: [User, RefreshToken],
+		autoLoadEntities: true,
 		// todo: migrations 추가하기
 	};
 });

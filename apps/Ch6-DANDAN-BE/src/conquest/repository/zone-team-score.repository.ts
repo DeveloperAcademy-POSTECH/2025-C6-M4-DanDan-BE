@@ -1,0 +1,56 @@
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { ZoneTeamScore } from "../entity/zone-team-score.entity";
+
+/**
+ * 구역 팀 점수 리포지토리
+ */
+@Injectable()
+export class ZoneTeamScoreRepository {
+	constructor(
+		@InjectRepository(ZoneTeamScore)
+		private readonly repo: Repository<ZoneTeamScore>,
+	) {}
+
+	/**
+	 * 기간, 구역, 팀으로 점수 조회
+	 */
+	async findByPeriodZoneAndTeam(
+		periodId: string,
+		zoneId: number,
+		teamId: string,
+	): Promise<ZoneTeamScore | null> {
+		return await this.repo.findOne({
+			where: { periodId, zoneId, teamId },
+		});
+	}
+
+	/**
+	 * 특정 구역의 팀별 점수 조회 (점수 순)
+	 */
+	async findZoneScoresByPeriod(
+		periodId: string,
+		zoneId: number,
+	): Promise<ZoneTeamScore[]> {
+		return await this.repo.find({
+			where: { periodId, zoneId },
+			relations: ["team"],
+			order: { totalScore: "DESC" },
+		});
+	}
+
+	/**
+	 * 기간 내 특정 팀의 모든 구역 점수 조회
+	 */
+	async findTeamScoresInPeriod(
+		periodId: string,
+		teamId: string,
+	): Promise<ZoneTeamScore[]> {
+		return await this.repo.find({
+			where: { periodId, teamId },
+			relations: ["zone"],
+			order: { zoneId: "ASC" },
+		});
+	}
+}

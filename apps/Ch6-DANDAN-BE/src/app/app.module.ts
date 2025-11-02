@@ -45,8 +45,11 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
 import { AuthModule } from "@/auth/auth.module";
+import { ConquestModule } from "@/conquest/conquest.module";
 import { StorageModule } from "@/storage/storage.module";
 import { UserModule } from "@/user/user.module";
+import { WalkModule } from "@/walk/walk.module";
+import { ZoneModule } from "@/zone/zone.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -158,6 +161,9 @@ import { AppService } from "./app.service";
 		HealthModule,
 		UserModule,
 		AuthModule,
+		ConquestModule,
+		WalkModule,
+		ZoneModule,
 	],
 	controllers: [AppController],
 	providers: [
