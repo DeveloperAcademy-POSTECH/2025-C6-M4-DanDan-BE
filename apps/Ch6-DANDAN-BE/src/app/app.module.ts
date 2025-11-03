@@ -39,6 +39,7 @@ import {
 } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
 import { JwtModule } from "@nestjs/jwt";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
@@ -154,6 +155,16 @@ import { AppService } from "./app.service";
 				];
 			},
 			inject: [ConfigService],
+		}),
+		// Event Emitter Module (비동기 이벤트 처리)
+		EventEmitterModule.forRoot({
+			wildcard: false,
+			delimiter: ".",
+			newListener: false,
+			removeListener: false,
+			maxListeners: 10,
+			verboseMemoryLeak: false,
+			ignoreErrors: false,
 		}),
 
 		// Business Modules

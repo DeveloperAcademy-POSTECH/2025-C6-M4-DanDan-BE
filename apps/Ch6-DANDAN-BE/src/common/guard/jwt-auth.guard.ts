@@ -59,7 +59,12 @@ export class JwtAuthGuard implements CanActivate {
 				);
 			}
 
-			(request as any).user = payload;
+			console.debug("jwtAuthGuard - payload", JSON.stringify(payload));
+
+			request["user"] = {
+				id: payload.sub as string,
+				name: payload.name as string,
+			};
 			return true;
 		} catch (error) {
 			if (error instanceof UnauthorizedException) {

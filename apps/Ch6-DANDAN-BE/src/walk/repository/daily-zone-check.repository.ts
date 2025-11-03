@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { DailyZoneCheck } from "../entity/daily-zone-check.entity";
 
 /**
@@ -46,5 +46,57 @@ export class DailyZoneCheckRepository {
 				checkDate,
 			},
 		});
+	}
+
+	/**
+	 * 일일 체크 생성 또는 업데이트 (UPSERT)
+	 */
+	async upsertDailyCheck(data: {
+		userId: string;
+		zoneId: number;
+		checkDate: Date;
+		isCompleted?: boolean;
+		isScoreAcquired?: boolean;
+	}): Promise<DailyZoneCheck> {
+		// 기존 레코드 확인
+		const existing = await this.findByUserZoneAndDate(
+			data.userId,
+			data.zoneId,
+			data.checkDate,
+		);
+
+		if (existing) {
+			// 업데이트
+			await this.repo.update(existing.id, {
+				isCompleted: data.isCompleted ?? existing.isCompleted,
+				isScoreAcquired: data.isScoreAcquired ?? existing.isScoreAcquired,
+			});
+			// 업데이트된 레코드 반환
+			return (await this.findByUserZoneAndDate(
+				data.userId,
+				data.zoneId,
+				data.checkDate,
+			)) as DailyZoneCheck;
+		}
+
+		// 새 레코드 생성
+		const newCheck = this.repo.create({
+			...data,
+			isCompleted: data.isCompleted ?? false,
+			isScoreAcquired: data.isScoreAcquired ?? false,
+		});
+		return await this.repo.save(newCheck);
+	}
+
+	/**
+	 * 점수 획득 상태 업데이트
+	 */
+	async updateScoreAcquired(
+		userId: string,
+		zoneId: number,
+		checkDate: Date,
+		isScoreAcquired = true,
+	): Promise<void> {
+		await this.repo.update({ userId, zoneId, checkDate }, { isScoreAcquired });
 	}
 }

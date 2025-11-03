@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { WalkCompletion } from "../entity/walk-completion.entity";
 
 /**
@@ -45,6 +45,36 @@ export class WalkCompletionRepository {
 			order: {
 				completionDate: "DESC",
 			},
+		});
+	}
+
+	/**
+	 * 산책 완료 기록 생성
+	 */
+	async createWalkCompletion(data: {
+		userId: string;
+		periodId: string;
+		zoneId: number;
+		completedAt?: Date;
+		completionDate: Date;
+		startLatitude?: number;
+		startLongitude?: number;
+		endLatitude?: number;
+		endLongitude?: number;
+	}): Promise<WalkCompletion> {
+		const walkCompletion = this.repo.create({
+			...data,
+			completedAt: data.completedAt || new Date(),
+		});
+		return await this.repo.save(walkCompletion);
+	}
+
+	/**
+	 * ID로 산책 완료 기록 조회
+	 */
+	async findById(id: string): Promise<WalkCompletion | null> {
+		return await this.repo.findOne({
+			where: { id },
 		});
 	}
 }
