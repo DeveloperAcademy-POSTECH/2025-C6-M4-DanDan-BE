@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { ZoneModule } from "@zone/zone.module";
 import { ConquestController } from "./controller/conquest.controller";
 import { ConquestPeriod } from "./entity/conquest-period.entity";
 import { PeriodUserMap } from "./entity/period-user-map.entity";
@@ -28,6 +29,7 @@ import { ConquestService } from "./service/conquest.service";
 			PeriodUserMap,
 			RankSnapshot,
 		]),
+		ZoneModule, // Zone 정보 조회를 위해 import
 	],
 	controllers: [ConquestController],
 	providers: [

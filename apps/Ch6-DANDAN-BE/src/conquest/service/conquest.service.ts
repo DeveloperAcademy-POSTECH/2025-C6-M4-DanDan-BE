@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { ZoneService } from "@zone/service/zone.service";
+import { TeamScoreDto, ZoneStatusDto } from "../dto";
 import { ConquestPeriod } from "../entity/conquest-period.entity";
 import { Team } from "../entity/team.entity";
 import { UserPeriodStatus } from "../entity/user-period-status.entity";
 import { ConquestPeriodRepository } from "../repository/conquest-period.repository";
 import { TeamRepository } from "../repository/team.repository";
 import { UserPeriodStatusRepository } from "../repository/user-period-status.repository";
+import { ZoneConquestStatusRepository } from "../repository/zone-conquest-status.repository";
+import { ZoneTeamScoreRepository } from "../repository/zone-team-score.repository";
 
 /**
  * 정복전 비즈니스 로직 서비스
@@ -15,6 +19,9 @@ export class ConquestService {
 		private readonly conquestPeriodRepository: ConquestPeriodRepository,
 		readonly _teamRepository: TeamRepository,
 		private readonly userPeriodStatusRepository: UserPeriodStatusRepository,
+		private readonly zoneConquestStatusRepository: ZoneConquestStatusRepository,
+		private readonly zoneTeamScoreRepository: ZoneTeamScoreRepository,
+		private readonly zoneService: ZoneService,
 	) {}
 
 	/**
@@ -37,8 +44,7 @@ export class ConquestService {
 	 * 전체 팀 목록 조회
 	 */
 	async getAllTeams(): Promise<Team[]> {
-		// TODO: 구현 예정 - TeamRepository에 findAll() 메서드 필요
-		return [];
+		return await this._teamRepository.findAllTeams();
 	}
 
 	/**
@@ -113,5 +119,99 @@ export class ConquestService {
 			teamId: minTeamId,
 			totalScore: 0,
 		});
+	}
+
+	/**
+	 * 전체 구역의 정복 상태 조회 (지도 렌더링용)
+	 */
+	async getZonesConquestStatus(periodId: string): Promise<ZoneStatusDto[]> {
+		// 1. 모든 구역 조회
+		const allZones = await this.zoneService.getAllZones();
+
+		// 2. 구역별 정복 상태 조회
+		const conquestStatuses =
+			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
+
+		// 3. 모든 구역의 팀 점수 조회 (전체 구역)
+		const zoneTeamScores =
+			await this.zoneTeamScoreRepository.findAllZoneScoresByPeriod(periodId);
+
+		// 4. Map으로 변환 (zone_id -> conquest status)
+		const statusMap = new Map<number, (typeof conquestStatuses)[0]>();
+		for (const status of conquestStatuses) {
+			statusMap.set(status.zoneId, status);
+		}
+
+		// 5. Map으로 변환 (zone_id -> team scores)
+		const scoresMap = new Map<number, typeof zoneTeamScores>();
+		for (const score of zoneTeamScores) {
+			if (!scoresMap.has(score.zoneId)) {
+				scoresMap.set(score.zoneId, []);
+			}
+			scoresMap.get(score.zoneId)?.push(score);
+		}
+
+		// 6. 응답 데이터 구성
+		const zoneStatuses: ZoneStatusDto[] = allZones.map((zone) => {
+			const status = statusMap.get(zone.id);
+			const teamScores = scoresMap.get(zone.id) || [];
+
+			// 팀 점수 DTO 변환
+			const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
+				teamId: score.teamId,
+				teamName: score.team?.teamName || "",
+				totalScore: score.totalScore,
+			}));
+
+			return {
+				zoneId: zone.id,
+				zoneName: zone.zoneName,
+				zoneOrder: zone.zoneOrder,
+				leadingTeamId: status?.leadingTeamId || null,
+				leadingTeamName: status?.leadingTeam?.teamName || null,
+				teamScores: teamScoreDtos,
+			};
+		});
+
+		return zoneStatuses;
+	}
+
+	/**
+	 * 특정 구역의 상세 정복 상태 조회
+	 */
+	async getZoneConquestDetail(periodId: string, zoneId: number) {
+		// 1. 구역 정보 조회
+		const zone = await this.zoneService.getZoneById(zoneId);
+
+		// 2. 구역 정복 상태 조회
+		const conquestStatus =
+			await this.zoneConquestStatusRepository.findByPeriodAndZone(
+				periodId,
+				zoneId,
+			);
+
+		// 3. 특정 구역의 팀 점수 조회 (효율적)
+		const teamScores =
+			await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
+				periodId,
+				zoneId,
+			);
+
+		// 4. 팀 점수 DTO 변환
+		const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
+			teamId: score.teamId,
+			teamName: score.team?.teamName || "",
+			totalScore: score.totalScore,
+		}));
+
+		return {
+			zoneId: zone.id,
+			zoneName: zone.zoneName,
+			zoneOrder: zone.zoneOrder,
+			distanceKm: zone.distanceKm,
+			leadingTeamId: conquestStatus?.leadingTeamId || null,
+			leadingTeamName: conquestStatus?.leadingTeam?.teamName || null,
+			teamScores: teamScoreDtos,
+		};
 	}
 }
