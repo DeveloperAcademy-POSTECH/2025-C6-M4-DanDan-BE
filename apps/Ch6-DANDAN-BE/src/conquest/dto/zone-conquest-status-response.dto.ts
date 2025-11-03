@@ -1,3 +1,4 @@
+import { BaseDto } from "@common/dto";
 import { ApiProperty } from "@nestjs/swagger";
 
 /**
@@ -69,33 +70,16 @@ export class ZoneStatusDto {
 /**
  * 구역 점령 상태 조회 응답 DTO
  */
-export class ZoneConquestStatusResponseDto {
+export class ZoneConquestStatusResponseDto extends BaseDto {
 	@ApiProperty({
-		description: "성공 여부",
+		description: "정복전 주기 ID",
+		example: "123e4567-e89b-12d3-a456-426614174001",
+	})
+	periodId: string;
+
+	@ApiProperty({
+		description: "점령 구역 상태 DTO",
 		example: true,
 	})
-	success!: boolean;
-
-	@ApiProperty({
-		description: "메시지",
-		example: "구역 정복 상태를 조회했습니다",
-	})
-	message!: string;
-
-	@ApiProperty({
-		description: "구역 점령 상태 데이터",
-	})
-	data!: {
-		periodId: string;
-		zones: ZoneStatusDto[];
-	};
-
-	constructor(periodId: string, zones: ZoneStatusDto[]) {
-		this.success = true;
-		this.message = "구역 정복 상태를 조회했습니다";
-		this.data = {
-			periodId,
-			zones,
-		};
-	}
+	zones: ZoneStatusDto[];
 }

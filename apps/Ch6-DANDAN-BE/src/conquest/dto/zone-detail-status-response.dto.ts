@@ -1,10 +1,11 @@
+import { BaseDto } from "@common/dto";
 import { ApiProperty } from "@nestjs/swagger";
 import type { TeamScoreDto } from "./zone-conquest-status-response.dto";
 
 /**
- * 구역 상세 정보 DTO
+ * 구역 상세 상태 조회 응답 DTO
  */
-export class ZoneDetailDto {
+export class ZoneDetailResponseDto extends BaseDto {
 	@ApiProperty({
 		description: "구역 ID",
 		example: 1,
@@ -49,33 +50,4 @@ export class ZoneDetailDto {
 		type: "array",
 	})
 	teamScores!: TeamScoreDto[];
-}
-
-/**
- * 구역 상세 상태 조회 응답 DTO
- */
-export class ZoneDetailStatusResponseDto {
-	@ApiProperty({
-		description: "성공 여부",
-		example: true,
-	})
-	success!: boolean;
-
-	@ApiProperty({
-		description: "메시지",
-		example: "구역 상세 정보를 조회했습니다",
-	})
-	message!: string;
-
-	@ApiProperty({
-		description: "구역 상세 정보",
-		type: ZoneDetailDto,
-	})
-	data!: ZoneDetailDto;
-
-	constructor(data: ZoneDetailDto) {
-		this.success = true;
-		this.message = "구역 상세 정보를 조회했습니다";
-		this.data = data;
-	}
 }
