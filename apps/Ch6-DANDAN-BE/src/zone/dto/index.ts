@@ -1,2 +1,1 @@
-// DTOs will be added here as needed
-export {};
+export { ZoneResponseDto } from "./zone-response.dto";

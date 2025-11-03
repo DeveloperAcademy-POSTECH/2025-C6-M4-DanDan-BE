@@ -8,6 +8,8 @@ import {
 	PrimaryGeneratedColumn,
 } from "typeorm";
 
+//todo: zone color 대한 정보가 필요함
+
 @Entity("zone")
 export class Zone extends GpsEntity {
 	@ApiProperty({
