@@ -12,6 +12,7 @@ import { JwtService } from "@nestjs/jwt";
 import type { User } from "@user/entity/user.entity";
 import { UserRepository } from "@user/repository";
 import * as bcrypt from "bcrypt";
+import { ConquestService } from "@/conquest/service/conquest.service";
 
 /**
  * Auth Service
@@ -26,6 +27,7 @@ export class AuthService {
 		private readonly userRepo: UserRepository,
 		private readonly refreshTokenRepo: RefreshTokenRepository,
 		private readonly jwt: JwtService,
+		private readonly conquestService: ConquestService,
 		@Inject(jwtConfig.KEY)
 		private readonly jwtCfg: ConfigType<typeof jwtConfig>,
 		@Inject(jwtRefreshConfig.KEY)
@@ -42,6 +44,16 @@ export class AuthService {
 			profileData: input.profileData,
 			isGuest: true,
 		});
+
+		// 현재 Period 조회 및 팀 배정
+		// question: 로직이 섞이는데 분리할 수 있는 방법이 있나?
+		try {
+			const currentPeriod = await this.conquestService.getCurrentPeriod();
+			await this.conquestService.assignTeamToNewUser(user.id, currentPeriod.id);
+		} catch (error) {
+			// Period가 없거나 팀 배정 실패해도 회원가입은 진행
+			console.warn("팀 배정 실패 (Period 없거나 팀 없음):", error.message);
+		}
 
 		// 토큰 발급
 		const { accessToken, refreshToken, jti, exp } =
