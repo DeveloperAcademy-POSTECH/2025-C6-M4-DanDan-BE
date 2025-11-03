@@ -22,8 +22,8 @@
 		"migration:revert:dev": "NODE_ENV=development pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:revert",
 		"migration:revert:prod": "NODE_ENV=production pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:revert",
 		"migration:show": "pnpm typeorm -- -d apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config.ts migration:show",
-		"seed:dev": "NODE_ENV=development ts-node -r tsconfig-paths/register apps/Ch6-DANDAN-BE/src/database/seeders/run-seeders.ts",
-		"seed:prod": "NODE_ENV=production ts-node -r tsconfig-paths/register apps/Ch6-DANDAN-BE/src/database/seeders/run-seeders.ts"
+		"seed:dev": "NODE_ENV=development ts-node --project apps/Ch6-DANDAN-BE/tsconfig.json -r tsconfig-paths/register apps/Ch6-DANDAN-BE/src/database/seeders/run-seeders.ts",
+		"seed:prod": "NODE_ENV=production ts-node --project apps/Ch6-DANDAN-BE/tsconfig.json -r tsconfig-paths/register apps/Ch6-DANDAN-BE/src/database/seeders/run-seeders.ts"
 	},
 	"lint-staged": {
 		"apps/Ch6-DANDAN-BE/**/*.{ts,js}": [
