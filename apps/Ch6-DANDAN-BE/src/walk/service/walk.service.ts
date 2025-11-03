@@ -55,6 +55,21 @@ export class WalkService {
 		// 2. 현재 활성 Period 조회
 		const currentPeriod = await this.conquestService.getCurrentPeriod();
 
+		// 2-1. UserPeriodStatus 없으면 즉시 생성 (방어 로직)
+		// question: 진짜 필요한 로직인지 고민해보기
+		let userPeriodStatus =
+			await this.userPeriodStatusRepository.findByUserAndPeriod(
+				userId,
+				currentPeriod.id,
+			);
+
+		if (!userPeriodStatus) {
+			userPeriodStatus = await this.conquestService.assignTeamToNewUser(
+				userId,
+				currentPeriod.id,
+			);
+		}
+
 		// 3. 중복 체크 (오늘 같은 구역 완료했는지)
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
@@ -194,10 +209,19 @@ export class WalkService {
 		}
 
 		// 3. UserPeriodStatus 조회 (팀 정보)
-		const userPeriodStatus = await this.conquestService.getUserPeriodStatus(
-			userId,
-			walkCompletion.periodId,
-		);
+		let userPeriodStatus =
+			await this.userPeriodStatusRepository.findByUserAndPeriod(
+				userId,
+				walkCompletion.periodId,
+			);
+
+		// question: 여기까지 오면 방어로직이 필요할까?
+		if (!userPeriodStatus) {
+			userPeriodStatus = await this.conquestService.assignTeamToNewUser(
+				userId,
+				walkCompletion.periodId,
+			);
+		}
 
 		const points = 1;
 

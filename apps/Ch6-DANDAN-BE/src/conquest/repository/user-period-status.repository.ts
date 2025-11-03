@@ -56,4 +56,37 @@ export class UserPeriodStatusRepository {
 			take: limit,
 		});
 	}
+
+	/**
+	 * 특정 Period의 팀별 인원 수 조회
+	 */
+	async getTeamMemberCounts(
+		periodId: string,
+	): Promise<Array<{ teamId: string; count: number }>> {
+		return await this.repo
+			.createQueryBuilder("ups")
+			.select("ups.teamId", "teamId")
+			.addSelect("COUNT(*)", "count")
+			.where("ups.periodId = :periodId", { periodId })
+			.groupBy("ups.teamId")
+			.getRawMany();
+	}
+
+	/**
+	 * UserPeriodStatus 생성
+	 */
+	async create(data: {
+		userId: string;
+		periodId: string;
+		teamId: string;
+		totalScore?: number;
+	}): Promise<UserPeriodStatus> {
+		const status = this.repo.create({
+			userId: data.userId,
+			periodId: data.periodId,
+			teamId: data.teamId,
+			totalScore: data.totalScore || 0,
+		});
+		return await this.repo.save(status);
+	}
 }
