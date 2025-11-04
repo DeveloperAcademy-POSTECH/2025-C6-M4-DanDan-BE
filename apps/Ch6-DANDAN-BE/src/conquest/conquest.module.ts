@@ -1,3 +1,4 @@
+import { redisClientProvider } from "@config/redis.provider";
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from "@user/user.module";
@@ -10,6 +11,7 @@ import { Team } from "./entity/team.entity";
 import { UserPeriodStatus } from "./entity/user-period-status.entity";
 import { ZoneConquestStatus } from "./entity/zone-conquest-status.entity";
 import { ZoneTeamScore } from "./entity/zone-team-score.entity";
+import { ConquestEventListener } from "./listener/conquest-event.listener";
 import { ConquestPeriodRepository } from "./repository/conquest-period.repository";
 import { PeriodUserMapRepository } from "./repository/period-user-map.repository";
 import { RankSnapshotRepository } from "./repository/rank-snapshot.repository";
@@ -18,6 +20,7 @@ import { UserPeriodStatusRepository } from "./repository/user-period-status.repo
 import { ZoneConquestStatusRepository } from "./repository/zone-conquest-status.repository";
 import { ZoneTeamScoreRepository } from "./repository/zone-team-score.repository";
 import { ConquestService } from "./service/conquest.service";
+import { RedisCacheService } from "./service/redis-cache.service";
 
 @Module({
 	imports: [
@@ -35,7 +38,10 @@ import { ConquestService } from "./service/conquest.service";
 	],
 	controllers: [ConquestController],
 	providers: [
+		redisClientProvider, // ioredis 클라이언트 제공
 		ConquestService,
+		RedisCacheService,
+		ConquestEventListener,
 		ConquestPeriodRepository,
 		TeamRepository,
 		UserPeriodStatusRepository,

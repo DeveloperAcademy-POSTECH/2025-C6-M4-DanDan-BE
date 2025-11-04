@@ -24,6 +24,7 @@ import { S3_CLIENT } from "@/storage/constant/s3.constants";
  */
 @Injectable()
 export class StorageBootstrap implements OnApplicationBootstrap {
+	// TODO: WinstonModule로거 수정하기
 	private readonly logger = new Logger(StorageBootstrap.name);
 
 	constructor(

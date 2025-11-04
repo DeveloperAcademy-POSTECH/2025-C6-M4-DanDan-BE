@@ -13,6 +13,7 @@ import {
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	UserInfoDto,
+	ZoneDetailResponseDto,
 	ZoneStatusDto,
 } from "../dto";
 import { ConquestPeriod } from "../entity/conquest-period.entity";
@@ -25,6 +26,7 @@ import { TeamRepository } from "../repository/team.repository";
 import { UserPeriodStatusRepository } from "../repository/user-period-status.repository";
 import { ZoneConquestStatusRepository } from "../repository/zone-conquest-status.repository";
 import { ZoneTeamScoreRepository } from "../repository/zone-team-score.repository";
+import { RedisCacheService } from "./redis-cache.service";
 
 /**
  * 정복전 비즈니스 로직 서비스
@@ -41,6 +43,7 @@ export class ConquestService {
 		private readonly periodUserMapRepository: PeriodUserMapRepository,
 		private readonly userRepository: UserRepository,
 		private readonly zoneService: ZoneService,
+		private readonly cacheService: RedisCacheService,
 	) {}
 
 	/**
@@ -142,26 +145,34 @@ export class ConquestService {
 
 	/**
 	 * 전체 구역의 정복 상태 조회 (지도 렌더링용)
+	 * - Redis 캐싱 적용 (TTL: 1분)
 	 */
 	async getZonesConquestStatus(periodId: string): Promise<ZoneStatusDto[]> {
-		// 1. 모든 구역 조회
+		// 1. 캐시 조회
+		const cached =
+			await this.cacheService.getZoneStatus<ZoneStatusDto[]>(periodId);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. 모든 구역 조회
 		const allZones = await this.zoneService.getAllZones();
 
-		// 2. 구역별 정복 상태 조회
+		// 3. 구역별 정복 상태 조회
 		const conquestStatuses =
 			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
 
-		// 3. 모든 구역의 팀 점수 조회 (전체 구역)
+		// 4. 모든 구역의 팀 점수 조회 (전체 구역)
 		const zoneTeamScores =
 			await this.zoneTeamScoreRepository.findAllZoneScoresByPeriod(periodId);
 
-		// 4. Map으로 변환 (zone_id -> conquest status)
+		// 5. Map으로 변환 (zone_id -> conquest status)
 		const statusMap = new Map<number, (typeof conquestStatuses)[0]>();
 		for (const status of conquestStatuses) {
 			statusMap.set(status.zoneId, status);
 		}
 
-		// 5. Map으로 변환 (zone_id -> team scores)
+		// 6. Map으로 변환 (zone_id -> team scores)
 		const scoresMap = new Map<number, typeof zoneTeamScores>();
 		for (const score of zoneTeamScores) {
 			if (!scoresMap.has(score.zoneId)) {
@@ -170,7 +181,7 @@ export class ConquestService {
 			scoresMap.get(score.zoneId)?.push(score);
 		}
 
-		// 6. 응답 데이터 구성
+		// 7. 응답 데이터 구성
 		const zoneStatuses: ZoneStatusDto[] = allZones.map((zone) => {
 			const status = statusMap.get(zone.id);
 			const teamScores = scoresMap.get(zone.id) || [];
@@ -192,38 +203,55 @@ export class ConquestService {
 			};
 		});
 
+		// 8. 캐시 저장
+		await this.cacheService.setZoneStatus(periodId, zoneStatuses);
+
 		return zoneStatuses;
 	}
 
 	/**
 	 * 특정 구역의 상세 정복 상태 조회
+	 * - Redis 캐싱 적용 (TTL: 1분)
 	 */
-	async getZoneConquestDetail(periodId: string, zoneId: number) {
-		// 1. 구역 정보 조회
+	async getZoneConquestDetail(
+		periodId: string,
+		zoneId: number,
+	): Promise<ZoneDetailResponseDto> {
+		// 1. 캐시 조회
+		const cached = await this.cacheService.getZoneDetail<ZoneDetailResponseDto>(
+			periodId,
+			zoneId,
+		);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. 구역 정보 조회
 		const zone = await this.zoneService.getZoneById(zoneId);
 
-		// 2. 구역 정복 상태 조회
+		// 3. 구역 정복 상태 조회
 		const conquestStatus =
 			await this.zoneConquestStatusRepository.findByPeriodAndZone(
 				periodId,
 				zoneId,
 			);
 
-		// 3. 특정 구역의 팀 점수 조회 (효율적)
+		// 4. 특정 구역의 팀 점수 조회 (효율적)
 		const teamScores =
 			await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
 				periodId,
 				zoneId,
 			);
 
-		// 4. 팀 점수 DTO 변환
+		// 5. 팀 점수 DTO 변환
 		const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
 			teamId: score.teamId,
 			teamName: score.team?.teamName || "",
 			totalScore: score.totalScore,
 		}));
 
-		return {
+		// 6. 응답 DTO 생성
+		const result: ZoneDetailResponseDto = {
 			zoneId: zone.id,
 			zoneName: zone.zoneName,
 			zoneOrder: zone.zoneOrder,
@@ -232,29 +260,88 @@ export class ConquestService {
 			leadingTeamName: conquestStatus?.leadingTeam?.teamName || null,
 			teamScores: teamScoreDtos,
 		};
+
+		// 7. 캐시 저장
+		await this.cacheService.setZoneDetail(periodId, zoneId, result);
+
+		return result;
 	}
 
 	// todo: 이후 페이지네이션이 되는 랭킹 조회 / 자기 랭킹 중심으로 조회할 수 있는 랭킹 조회 API 고려하기
 
 	/**
 	 * 팀 랭킹 조회 (상위 100명)
+	 * - Redis 캐싱 적용 (TTL: 5분)
 	 */
 	async getTeamRanking(
 		periodId: string,
 		teamId: string,
 	): Promise<TeamRankingResponseDto> {
-		// 1. Team 정보 조회
+		// 1. 캐시 조회
+		const cached =
+			await this.cacheService.getTeamRanking<TeamRankingResponseDto>(
+				periodId,
+				teamId,
+			);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. Team 정보 조회
 		const team = await this.teamRepository.findOneById(teamId);
 		if (!team) {
 			throw new NotFoundException("팀을 찾을 수 없습니다.");
 		}
 
-		// 2. 팀 랭킹 조회
+		// 3. 팀 랭킹 조회
 		const userStatuses = await this.userPeriodStatusRepository.findTeamRanking(
 			periodId,
 			teamId,
 			100,
 		);
+
+		// 4. RankingEntryDto 변환 (rank 순차 부여)
+		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
+			userId: status.userId,
+			userName: status.user?.name || "",
+			profileUrl: status.user?.profileUrl || null,
+			totalScore: status.totalScore,
+			rank: index + 1,
+		}));
+
+		// 5. 응답 DTO 생성
+		const result = new TeamRankingResponseDto({
+			periodId,
+			teamId,
+			teamName: team.teamName,
+			rankings,
+		});
+
+		// 6. 캐시 저장
+		await this.cacheService.setTeamRanking(periodId, teamId, result);
+
+		return result;
+	}
+
+	/**
+	 * 전체 랭킹 조회 (상위 100명)
+	 * - Redis 캐싱 적용 (TTL: 5분)
+	 */
+	async getOverallRanking(
+		periodId: string,
+	): Promise<OverallRankingResponseDto> {
+		// 1. 캐시 조회
+		const cached =
+			await this.cacheService.getOverallRanking<OverallRankingResponseDto>(
+				periodId,
+			);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. 전체 랭킹 조회
+		const userStatuses =
+			await this.userPeriodStatusRepository.findOverallRanking(periodId, 100);
 
 		// 3. RankingEntryDto 변환 (rank 순차 부여)
 		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
@@ -266,51 +353,38 @@ export class ConquestService {
 		}));
 
 		// 4. 응답 DTO 생성
-		return new TeamRankingResponseDto({
-			periodId,
-			teamId,
-			teamName: team.teamName,
-			rankings,
-		});
-	}
-
-	/**
-	 * 전체 랭킹 조회 (상위 100명)
-	 */
-	async getOverallRanking(
-		periodId: string,
-	): Promise<OverallRankingResponseDto> {
-		// 1. 전체 랭킹 조회
-		const userStatuses =
-			await this.userPeriodStatusRepository.findOverallRanking(periodId, 100);
-
-		// 2. RankingEntryDto 변환 (rank 순차 부여)
-		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			userId: status.userId,
-			userName: status.user?.name || "",
-			profileUrl: status.user?.profileUrl || null,
-			totalScore: status.totalScore,
-			rank: index + 1,
-		}));
-
-		// 3. 응답 DTO 생성
-		return new OverallRankingResponseDto({
+		const result = new OverallRankingResponseDto({
 			periodId,
 			rankings,
 		});
+
+		// 5. 캐시 저장
+		await this.cacheService.setOverallRanking(periodId, result);
+
+		return result;
 	}
 
 	/**
 	 * 내 순위 조회
+	 * - Redis 캐싱 적용 (TTL: 1분)
 	 */
 	async getMyRank(
 		userId: string,
 		periodId: string,
 	): Promise<MyRankResponseDto> {
-		// 1. 사용자 정복전 상태 조회 (팀 배정 정보 포함)
+		// 1. 캐시 조회
+		const cached = await this.cacheService.getMyRank<MyRankResponseDto>(
+			periodId,
+			userId,
+		);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. 사용자 정복전 상태 조회 (팀 배정 정보 포함)
 		const userStatus = await this.getUserPeriodStatus(userId, periodId);
 
-		// 2. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
+		// 3. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
 		const teamRankings = await this.userPeriodStatusRepository.findTeamRanking(
 			periodId,
 			userStatus.teamId,
@@ -319,14 +393,14 @@ export class ConquestService {
 		const rankInTeam =
 			teamRankings.findIndex((status) => status.userId === userId) + 1;
 
-		// 3. 전체 순위 계산 (나보다 점수 높은 사람 수 + 1)
+		// 4. 전체 순위 계산 (나보다 점수 높은 사람 수 + 1)
 		const overallRankings =
 			await this.userPeriodStatusRepository.findOverallRanking(periodId, 1000);
 		const rankOverall =
 			overallRankings.findIndex((status) => status.userId === userId) + 1;
 
-		// 4. 응답 DTO 생성
-		return new MyRankResponseDto({
+		// 5. 응답 DTO 생성
+		const result = new MyRankResponseDto({
 			periodId,
 			userId: userStatus.userId,
 			userName: userStatus.user?.name || "",
@@ -338,6 +412,11 @@ export class ConquestService {
 			teamName: userStatus.team?.teamName || "",
 			teamColor: userStatus.team?.teamColor || "",
 		});
+
+		// 6. 캐시 저장
+		await this.cacheService.setMyRank(periodId, userId, result);
+
+		return result;
 	}
 
 	/**
@@ -466,19 +545,29 @@ export class ConquestService {
 
 	/**
 	 * 팀 통계 조회
+	 * - Redis 캐싱 적용 (TTL: 5분)
 	 */
 	// question: 유저 수가 증가할수록 시간이 많이 들텐데, 이건 스케줄러로 실행하는건가?
 	async getTeamStats(
 		periodId: string,
 		teamId: string,
 	): Promise<TeamStatsResponseDto> {
-		// 1. Team 정보 조회
+		// 1. 캐시 조회
+		const cached = await this.cacheService.getTeamStats<TeamStatsResponseDto>(
+			periodId,
+			teamId,
+		);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. Team 정보 조회
 		const team = await this.teamRepository.findOneById(teamId);
 		if (!team) {
 			throw new NotFoundException("팀을 찾을 수 없습니다.");
 		}
 
-		// 2. 팀 멤버 목록 및 점수 조회
+		// 3. 팀 멤버 목록 및 점수 조회
 		const teamMembers = await this.userPeriodStatusRepository.findTeamRanking(
 			periodId,
 			teamId,
@@ -486,17 +575,17 @@ export class ConquestService {
 		);
 
 		// note: 성능 저하 요소
-		// 3. 팀 총점 계산
+		// 4. 팀 총점 계산
 		const totalScore = teamMembers.reduce(
 			(sum, member) => sum + member.totalScore,
 			0,
 		);
 
-		// 4. 팀 평균 점수 계산
+		// 5. 팀 평균 점수 계산
 		const averageScore =
 			teamMembers.length > 0 ? Math.round(totalScore / teamMembers.length) : 0;
 
-		// 5. 팀이 선두인 구역 수 조회 (leading)
+		// 6. 팀이 선두인 구역 수 조회 (leading)
 		const leadingZones =
 			await this.zoneConquestStatusRepository.findByLeadingTeam(
 				periodId,
@@ -504,8 +593,8 @@ export class ConquestService {
 			);
 		const zonesLeading = leadingZones.length;
 
-		// 6. 응답 DTO 생성
-		return new TeamStatsResponseDto({
+		// 7. 응답 DTO 생성
+		const result = new TeamStatsResponseDto({
 			periodId,
 			teamId,
 			teamName: team.teamName,
@@ -516,5 +605,10 @@ export class ConquestService {
 			zonesConquered: zonesLeading, // MVP: leading = conquered
 			zonesLeading,
 		});
+
+		// 8. 캐시 저장
+		await this.cacheService.setTeamStats(periodId, teamId, result);
+
+		return result;
 	}
 }
