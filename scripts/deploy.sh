@@ -130,5 +130,16 @@ log "Deployment done. Active=$NEXT"
 log "Containers at the end (dandan-*)"
 docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Networks}}" | grep -E '^dandan-' || true
 
-# 11) 이미지 정리
-docker image prune -f >/dev/null 2>&1 || true
+# 11) Docker 리소스 정리
+log "Cleanup Docker resources"
+
+# 1주일 이상 된 이미지 삭제 (migration, app images)
+docker image prune -a -f --filter "until=168h" >/dev/null 2>&1 || true
+
+# 빌드 캐시 정리
+docker builder prune -f >/dev/null 2>&1 || true
+
+# 사용하지 않는 네트워크 삭제 (dandan-network 제외)
+docker network prune -f >/dev/null 2>&1 || true
+
+log "Cleanup completed"
