@@ -1940,3 +1940,254 @@ export class AppModule {}
 claude.md 포맷 작성 완료입니다! 🎉
 
 <!-- NestJS 백엔드 설계 및 구현 가이드 end-->
+
+
+<!-- 2025/11/04 작업 현황 start-->
+  📊 핵심 요약
+
+  즉시 해결이 필요한 Critical 항목들:
+
+  1. 환경 설정 파일들
+    - .env.example 없음
+    - docker-compose.yml 없음
+    - Production DB synchronize 위험 (기본값 true)
+  2. 데이터베이스
+    - Migration 경로 미등록
+    - Zone color 필드 누락
+  3. 테스트 코드
+    - 단위 테스트 거의 없음 (5%)
+    - E2E 테스트 boilerplate만 존재
+
+  우선순위별 작업량 예상:
+
+  - 🔴 Critical (2-3시간): 환경설정 파일 생성
+  - 🟠 High Priority (1주): 테스트 코드 작성, 트랜잭션 검증
+  - 🟡 Medium Priority (2주): 문서화, 미구현 API
+  - 🟢 Low Priority (배포 전): 모니터링, Blue-Green 배포
+
+  ---
+  다음 중 어떤 작업부터 진행하시겠습니까?
+⏺ User answered Claude's questions:                                         
+  ⎿  · 어떤 작업을 먼저 진행하시겠습니까? → Medium Priority: 미구현 API 완성
+
+⏺ 좋습니다! "미구현 API 완성"을 선택하셨네요.
+
+  실제로 코드를 다시 확인해보니, API 엔드포인트는 대부분 구현되어 있습니다. 하지만 핵심 기능인 **"개인화된 정복 지도 이미지
+  생성"**이 완전히 빠져있습니다!
+
+  🎯 실제 미구현 기능
+
+  CLAUDE.md 설계서에 따르면:
+
+  period_user_map (사용자별 정복 지도)
+
+  "Each user gets their own personalized map showing zones they completed"
+  - 주기 종료 시 각 사용자가 완료한 구역을 하이라이트
+  - 개인 성취 시각화
+  - SNS 공유용 이미지
+
+  현재 상태:
+  - ✅ API 엔드포인트 존재: GET /conquest/my-map
+  - ✅ Entity, Repository 존재
+  - ❌ 이미지 생성 로직 완전 미구현
+  - ❌ 스케줄러에서 주기 종료 시 이미지 생성 단계 누락
+
+  ---
+  ⎿  User rejected Claude's plan:
+     ╭─────────────────────────────────────────────────────────────────────────────╮
+     │ 개인화된 정복 지도 이미지 생성 기능 구현                                    │
+     │                                                                             │
+     │ 목표                                                                        │
+     │                                                                             │
+     │ 주기 종료 시 모든 사용자에게 개인화된 정복 지도 이미지를 자동 생성하고 저장 │
+     │                                                                             │
+     │ 구현 범위                                                                   │
+     │                                                                             │
+     │ 1. 이미지 생성 서비스 구현 (2-3시간)                                        │
+     │                                                                             │
+     │ - MapImageService 생성                                                      │
+     │   - apps/Ch6-DANDAN-BE/src/conquest/service/map-image.service.ts            │
+     │   - Canvas 라이브러리 (@napi-rs/canvas 또는 sharp) 사용                     │
+     │   - 15개 구역을 격자 형태로 배치                                            │
+     │   - 사용자가 완료한 구역만 팀 색상으로 하이라이트                           │
+     │   - 사용자 이름, 최종 점수, 순위 텍스트 오버레이                            │
+     │                                                                             │
+     │ 2. ConquestService 메서드 추가 (1시간)                                      │
+     │                                                                             │
+     │ - generateAllUserMapImages(periodId: string)                                │
+     │   - 해당 기간의 모든 사용자 조회                                            │
+     │   - 각 사용자별 완료한 구역 조회                                            │
+     │   - MapImageService로 이미지 생성                                           │
+     │   - SeaweedFS에 업로드                                                      │
+     │   - period_user_map 테이블에 저장                                           │
+     │   - 배치 처리 (10명씩 병렬)                                                 │
+     │                                                                             │
+     │ 3. 스케줄러 통합 (30분)                                                     │
+     │                                                                             │
+     │ - conquest.scheduler.ts의 handlePeriodTransition() 수정                     │
+     │   - Step 2.5: 지도 이미지 생성 단계 추가                                    │
+     │   - createRankSnapshots() 직후 실행                                         │
+     │                                                                             │
+     │ 4. 테스트 (1시간)                                                           │
+     │                                                                             │
+     │ - MapImageService 단위 테스트                                               │
+     │ - 실제 이미지 생성 확인 (visual test)                                       │
+     │ - 100명 사용자 기준 성능 테스트 (~3분 예상)                                 │
+     │                                                                             │
+     │ 기술 스택                                                                   │
+     │                                                                             │
+     │ - 이미지 생성: @napi-rs/canvas (Node.js native canvas)                      │
+     │ - 이미지 처리: sharp (리사이징, 압축)                                       │
+     │ - 업로드: 기존 StorageService 재사용                                        │
+     │                                                                             │
+     │ 예상 시간: 4-5시간                                                          │
+     │                                                                             │
+     │ 산출물                                                                      │
+     │                                                                             │
+     │ 1. map-image.service.ts (새 파일)                                           │
+     │ 2. conquest.service.ts 메서드 추가                                          │
+     │ 3. conquest.scheduler.ts 수정                                               │
+     │ 4. map-image.service.spec.ts (테스트)                                       │
+     │                                                                             │
+     │ 구현하시겠습니까?                                                           │
+     ╰─────────────────────────────────────────────────────────────────────────────╯
+
+> - 지금 해당 부분이 없어도 실행하는데는 문제가 없지? 
+- 이거 한 주기가 끝날 때마다 ios앱에서 히스토리 이미지로 저장 요청을 할 거 같은데, 이 경우에는 많은 유저들이 요청할 수 
+있잖아. 그러면 이건 Queue를 써야할까? 
+
+⏺ 좋은 질문입니다! 두 가지 모두 답변드리겠습니다.
+
+  1. 지금 없어도 실행에 문제 없나요?
+
+  네, 전혀 문제없습니다! ✅
+
+  현재 상태:
+  // API는 이미 구현되어 있음
+  GET /conquest/my-map?periodId=xxx
+
+  // 서비스 메서드도 존재
+  async getMyMap(userId: string, periodId: string) {
+    const periodUserMap = await this.periodUserMapRepository
+      .findByPeriodAndUser(periodId, userId);
+
+    if (!periodUserMap) {
+      throw new NotFoundException("해당 기간의 지도 이미지를 찾을 수 없습니다.");
+    }
+    return periodUserMap; // ← 데이터만 없을 뿐!
+  }
+
+  지금 상태:
+  - 사용자가 요청하면 → 404 에러 (정상 동작)
+  - 테이블에 데이터만 없을 뿐, 앱이 터지거나 하지 않음
+
+  ---
+  2. 많은 유저 요청 시 Queue 필요한가요?
+
+  현재 규모에서는 Queue 불필요합니다. 하지만 전략 선택이 필요해요!
+
+  📊 두 가지 전략 비교
+
+  전략 A: 배치 생성 (CLAUDE.md 원래 설계)
+
+  // 주기 종료 시 스케줄러가 자동으로 모든 사용자 지도 생성
+  @Cron('0 5 * * 1')
+  async handlePeriodTransition() {
+    // Step 2.5: 모든 사용자 지도 생성
+    await this.conquestService.generateAllUserMapImages(currentPeriod.id);
+    // 100명 × 200KB = 20MB, 약 3분 소요
+  }
+
+  장점:
+  - ✅ 사용자 요청 시 즉시 응답 (이미지 이미 생성됨)
+  - ✅ Queue 불필요
+  - ✅ 간단한 아키텍처
+
+  단점:
+  - ❌ 히스토리 안 보는 사용자 것도 생성 (비용 낭비)
+  - ❌ 100명 × 10주 = 1000개 이미지 (200MB)
+
+  ---
+  전략 B: 온디맨드 생성 (사용자 제안)
+
+  // 사용자가 처음 요청할 때 생성
+  GET /conquest/my-map?periodId=xxx
+
+  async getMyMap(userId, periodId) {
+    let map = await this.findExisting(periodId, userId);
+
+    if (!map) {
+      // 없으면 즉시 생성
+      map = await this.generateUserMapImage(periodId, userId);
+    }
+
+    return map;
+  }
+
+  장점:
+  - ✅ 실제 사용자만 생성 (비용 절감)
+  - ✅ 스토리지 절약
+
+  단점:
+  - ❌ 첫 요청 시 5-10초 소요 (사용자 경험 나쁨)
+  - ⚠️ 동시 요청 시 중복 생성 가능성
+
+  ---
+  🔍 Queue 필요 시점
+
+  | 사용자 수    | 동시 요청 | Queue 필요? | 이유                 |
+  |----------|-------|-----------|--------------------|
+  | ~100명    | ~10명  | ❌ 불필요     | 서버가 충분히 처리 가능      |
+  | 100-500명 | ~50명  | ⚠️ 고려     | 첫 요청 폭주 시 응답 느려짐   |
+  | 500명+    | ~100명 | ✅ 필요      | Queue 없으면 서버 다운 가능 |
+
+  ---
+  💡 추천: 하이브리드 전략
+
+  // 최선의 방법: 배치 생성 + 캐싱
+  @Cron('0 5 * * 1')
+  async handlePeriodTransition() {
+    // 1. 상위 15명 기여자만 즉시 생성 (확정)
+    const topContributors = await this.getTopContributors(periodId, 15);
+    await this.generateMapImagesForUsers(periodId, topContributors);
+
+    // 2. 나머지는 요청 시 생성 (lazy loading)
+    // → 서비스 로직에서 체크
+  }
+
+  // API 요청 시
+  async getMyMap(userId, periodId) {
+    let map = await this.findExisting(periodId, userId);
+
+    if (!map) {
+      // 백그라운드 생성 (비동기)
+      this.eventEmitter.emit('map.generation.requested', {userId, periodId});
+
+      // 임시 응답 (프론트에서 로딩 표시)
+      throw new HttpException({
+        message: '지도 생성 중입니다. 잠시 후 다시 시도해주세요.',
+        status: 'GENERATING'
+      }, HttpStatus.ACCEPTED); // 202
+    }
+
+    return map;
+  }
+
+  장점:
+  - ✅ 상위 기여자는 즉시 확인 가능
+  - ✅ 나머지는 필요할 때만 생성
+  - ✅ Queue 없이도 처리 가능 (Event Emitter 활용)
+  - ✅ 비용 최적화
+
+  ---
+  📝 정리
+
+  현재 규모 (100명)에서는:
+  1. Queue 불필요 ✅
+  2. 전략 A (배치 생성) 권장
+    - 이유: 구현 간단, 사용자 경험 좋음, 비용도 감당 가능 (200MB)
+  3. 나중에 500명+ 되면:
+    - BullMQ + Redis Queue 도입
+    - 또는 하이브리드 전략
+
+<!-- 2025/11/04 작업 현황 end-->
