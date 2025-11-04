@@ -195,6 +195,56 @@ jobs:
 
           echo "✅ Deployment directory prepared at $DEPLOY_DIR"
 
+      - name: Build Migration Image
+        run: |
+          echo "🔨 Building migration image..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          cd "$DEPLOY_DIR"
+          docker build -f Dockerfile.migration -t dandan-migration:latest .
+
+          echo "✅ Migration image built"
+
+      - name: Run Database Migrations
+        run: |
+          echo "🔄 Running database migrations..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          cd "$DEPLOY_DIR"
+
+          # Run migrations inside Docker network (can access dandan-postgres)
+          docker run --rm \
+            --network dandan-network \
+            --env-file .env.production \
+            dandan-migration:latest
+
+          echo "✅ Migrations completed"
+        timeout-minutes: 5
+
+      - name: Run Database Seeders
+        run: |
+          echo "🌱 Running database seeders (idempotent)..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          cd "$DEPLOY_DIR"
+
+          # Run seeders (idempotent - safe to run multiple times)
+          docker run --rm \
+            --network dandan-network \
+            --env-file .env.production \
+            dandan-migration:latest \
+            pnpm seed:prod || true
+
+          echo "✅ Seeders completed (or skipped if data exists)"
+        timeout-minutes: 2
+        continue-on-error: true
+
       - name: Run Blue-Green Deployment
         run: |
           echo "🚀 Starting Blue-Green deployment..."
