@@ -8,10 +8,11 @@ import storageCfg from "@config/file-storage.config";
 import {
 	Inject,
 	Injectable,
-	Logger,
+	LoggerService,
 	OnApplicationBootstrap,
 } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
+import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { S3_CLIENT } from "@/storage/constant/s3.constants";
 
 /**
@@ -24,12 +25,12 @@ import { S3_CLIENT } from "@/storage/constant/s3.constants";
  */
 @Injectable()
 export class StorageBootstrap implements OnApplicationBootstrap {
-	private readonly logger = new Logger(StorageBootstrap.name);
-
 	constructor(
 		@Inject(S3_CLIENT) private readonly s3: S3Client,
 		@Inject(storageCfg.KEY)
 		private readonly storageConfig: ConfigType<typeof storageCfg>,
+		@Inject(WINSTON_MODULE_NEST_PROVIDER)
+		private readonly logger: LoggerService,
 	) {}
 
 	async onApplicationBootstrap(): Promise<void> {
