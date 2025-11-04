@@ -1,8 +1,9 @@
 import { REDIS_CLIENT } from "@config/redis.provider";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import type { Cache } from "cache-manager";
 import type Redis from "ioredis";
+import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 
 export type TtlType =
 	| "ranking"
@@ -22,12 +23,11 @@ export type TtlType =
  */
 @Injectable()
 export class RedisCacheService {
-	// TODO: WinstonModule 로거로 수정하기
-	private readonly logger = new Logger(RedisCacheService.name);
-
 	constructor(
 		@Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
 		@Inject(REDIS_CLIENT) private readonly redisClient: Redis,
+		@Inject(WINSTON_MODULE_NEST_PROVIDER)
+		private readonly logger: LoggerService,
 	) {}
 
 	/**

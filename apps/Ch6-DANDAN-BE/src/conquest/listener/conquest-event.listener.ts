@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
+import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { RedisCacheService } from "../service/redis-cache.service";
 
 /**
@@ -20,10 +21,11 @@ export interface ScoreAcquiredEvent {
  */
 @Injectable()
 export class ConquestEventListener {
-	// TODO: WinstonModule 로거로 변경하기
-	private readonly logger = new Logger(ConquestEventListener.name);
-
-	constructor(private readonly cacheService: RedisCacheService) {}
+	constructor(
+		private readonly cacheService: RedisCacheService,
+		@Inject(WINSTON_MODULE_NEST_PROVIDER)
+		private readonly logger: LoggerService,
+	) {}
 
 	/**
 	 * 점수 획득 이벤트 처리
