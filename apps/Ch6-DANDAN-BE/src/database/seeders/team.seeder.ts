@@ -38,9 +38,7 @@ export class TeamSeeder {
 
 		console.log(`✅ Successfully seeded ${createdTeams.length} teams:`);
 		for (const team of createdTeams) {
-			console.log(
-				`   - ${team.teamName} (${team.teamColor}): ${team.description}`,
-			);
+			console.log(`   - ${team.teamName} (${team.teamColor})`);
 		}
 	}
 }

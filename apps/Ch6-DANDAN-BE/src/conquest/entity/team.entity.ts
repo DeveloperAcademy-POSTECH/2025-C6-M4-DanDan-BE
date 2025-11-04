@@ -36,13 +36,13 @@ export class Team {
 	@Column({ type: "varchar", length: 20, comment: "HEX 색상 코드" })
 	teamColor: string;
 
-	@ApiProperty({
-		description: "팀 설명",
-		example: "백팀",
-		required: false,
-	})
-	@Column({ type: "varchar", length: 255, nullable: true })
-	description?: string | null;
+	// @ApiProperty({
+	// 	description: "팀 설명",
+	// 	example: "백팀",
+	// 	required: false,
+	// })
+	// @Column({ type: "varchar", length: 255, nullable: true })
+	// description?: string | null;
 
 	@ApiProperty({
 		description: "생성 일시",
