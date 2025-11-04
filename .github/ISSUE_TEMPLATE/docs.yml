@@ -3,11 +3,26 @@ description: 문서 생성 또는 갱신이 필요할 때 사용합니다.
 title: "📄 Docs: "
 labels: ["📄 docs"]
 body:
+  - type: dropdown
+    id: doc-type
+    attributes:
+      label: 📚 문서 유형
+      options:
+        - README.md
+        - API 명세서 (Swagger)
+        - 개발 가이드
+        - 배포 문서
+        - 아키텍처 문서
+        - 환경 설정 가이드
+        - 기타
+    validations:
+      required: true
+
   - type: textarea
     id: doc-target
     attributes:
       label: 📌 문서 작업 대상
-      placeholder: ex) README.md, API 명세서
+      placeholder: 예) README.md - 환경 변수 설정 섹션 추가
     validations:
       required: true
 
@@ -17,7 +32,17 @@ body:
       label: 🛠 작업 내용
       value: "- [ ] "
       placeholder: |
-        - [ ] 기존 구조 설명 보완
-        - [ ] 사용 예시 추가
+        - [ ] 환경 변수 목록 및 설명 추가
+        - [ ] Docker Compose 실행 예시 작성
+        - [ ] API 엔드포인트 문서화
+        - [ ] Swagger 데코레이터 추가
     validations:
       required: true
+
+  - type: textarea
+    id: reason
+    attributes:
+      label: 🤔 작업 배경
+      placeholder: 예) 신규 팀원 온보딩 시 환경 설정에 어려움을 겪음
+    validations:
+      required: false

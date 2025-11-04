@@ -1,14 +1,50 @@
-name: 🎨 디자인 반영
-description: 디자인 시안을 반영하여 UI/UX를 구현할 때 사용합니다.
-title: "🎨 Design: "
-labels: ["🎨 design"]
+name: 🏗️ API/DB 설계
+description: API 명세 또는 데이터베이스 스키마 설계 작업 시 사용합니다.
+title: "🏗️ Design: "
+labels: ["🏗️ design", "📐 architecture"]
 body:
   - type: textarea
     id: design-goal
     attributes:
-      label: 📌 반영 목표
-      description: 디자인 반영의 핵심 내용을 작성해주세요.
-      placeholder: ex) 하단 탭바를 새 디자인으로 교체
+      label: 📌 설계 목표
+      description: API 또는 DB 설계의 목적과 핵심 내용을 작성해주세요.
+      placeholder: 예) 사용자 산책 기록 저장을 위한 walks 테이블 설계
+    validations:
+      required: true
+
+  - type: dropdown
+    id: design-type
+    attributes:
+      label: 🔧 설계 유형
+      options:
+        - API 엔드포인트
+        - 데이터베이스 스키마
+        - Redis 캐시 구조
+        - 파일 스토리지 구조
+        - 시스템 아키텍처
+    validations:
+      required: true
+
+  - type: textarea
+    id: api-spec
+    attributes:
+      label: 📋 API 명세 / 스키마
+      placeholder: |
+        **API 예시:**
+        - Method: POST
+        - Path: /api/walks
+        - Request Body: { distance: number, duration: number }
+        - Response: 201 Created
+        
+        **DB 스키마 예시:**
+        ```sql
+        CREATE TABLE walks (
+          id UUID PRIMARY KEY,
+          user_id VARCHAR(255) NOT NULL,
+          distance INTEGER NOT NULL,
+          created_at TIMESTAMP DEFAULT NOW()
+        );
+        ```
     validations:
       required: true
 
@@ -18,15 +54,17 @@ body:
       label: 📋 작업 항목
       value: "- [ ] "
       placeholder: |
-        - [ ] UI 구성 변경
-        - [ ] 애니메이션 처리
+        - [ ] Entity 정의 (TypeORM)
+        - [ ] DTO 및 Validation 작성
+        - [ ] Controller/Service 구현
+        - [ ] Swagger 문서 작성
     validations:
       required: true
 
-  - type: input
-    id: figma
+  - type: textarea
+    id: reference
     attributes:
-      label: 🎨 Figma 사진
-      placeholder: ex) 구현할 화면
+      label: 🔗 참고 자료
+      placeholder: 예) Notion 명세서 링크, ERD 다이어그램
     validations:
       required: false

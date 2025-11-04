@@ -1,5 +1,5 @@
 name: ✨ 기능 개발
-description: 기능 관련 이슈
+description: 새로운 API 또는 백엔드 기능 개발 시 사용합니다.
 title: "✨ Feature: "
 labels: ["✨ feat"]
 body:
@@ -8,9 +8,27 @@ body:
     attributes:
       label: 📌 개요
       description: 기능의 목적과 핵심 내용을 설명해주세요.
-      placeholder: 예) 사용자 프로필 편집 기능 구현
+      placeholder: 예) 사용자 산책 기록 생성 API 구현
     validations:
       required: true
+
+  - type: dropdown
+    id: feature-type
+    attributes:
+      label: 🔧 기능 유형
+      options:
+        - REST API 엔드포인트
+        - 데이터베이스 연동
+        - 인증/인가
+        - 파일 업로드/다운로드
+        - 배치 작업/스케줄러
+        - 외부 API 연동
+        - Redis 캐싱
+        - 이벤트 리스너
+        - 기타
+      multiple: true
+    validations:
+      required: false
 
   - type: textarea
     id: tasks
@@ -18,12 +36,29 @@ body:
       label: 📋 작업 항목 (Checklist)
       description: 구현해야 할 세부 작업을 적어주세요.
       placeholder: |
-        - [ ] UI 레이아웃 구성
-        - [ ] 프로필 이미지 업로드 기능 추가
-        - [ ] 수정 API 연동
+        - [ ] Entity 정의 (TypeORM)
+        - [ ] DTO 작성 및 Validation 추가
+        - [ ] Service 비즈니스 로직 구현
+        - [ ] Controller 작성
+        - [ ] Repository 메서드 구현
+        - [ ] 단위 테스트 작성
+        - [ ] Swagger 문서 작성
+        - [ ] Redis 캐시 적용
       value: "- [ ] "
     validations:
       required: true
+
+  - type: textarea
+    id: api-spec
+    attributes:
+      label: 📡 API 명세 (있는 경우)
+      placeholder: |
+        POST /api/walks
+        - Request: { distance: number, duration: number, photos: string[] }
+        - Response: { id: string, createdAt: string }
+        - Status: 201 Created
+    validations:
+      required: false
 
   - type: input
     id: due
@@ -38,7 +73,15 @@ body:
     id: reference
     attributes:
       label: 🔗 참고 자료
-      description: Figma, Notion, API 명세 등 있으면 추가해주세요.
-      placeholder: ex) Figma 디자인 링크
+      description: Notion, API 명세, ERD 등 있으면 추가해주세요.
+      placeholder: 예) Notion API 명세서 링크
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 🔗 의존성
+      placeholder: 예) #123 이슈가 먼저 완료되어야 함
     validations:
       required: false
