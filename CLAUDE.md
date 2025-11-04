@@ -1723,6 +1723,8 @@ export class ScoreService {
 
 ### 5. Controller - Response Format
 
+## !! 되도록이면 apps/Ch6-DANDAN-BE/src/common/decorator/swagger-response.decorator.ts 에 있는 것들을 활용하기 !!
+
 ```typescript
 // apps/Ch6-DANDAN-BE/src/walk/controller/score.controller.ts (예정)
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';

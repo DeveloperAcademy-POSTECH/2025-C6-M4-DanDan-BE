@@ -17,6 +17,15 @@ export class ConquestPeriodRepository {
 	) {}
 
 	/**
+	 * ID로 정복전 기간 조회
+	 */
+	async findById(id: string): Promise<ConquestPeriod | null> {
+		return await this.repo.findOne({
+			where: { id },
+		});
+	}
+
+	/**
 	 * 현재 활성화된 정복전 기간 조회
 	 */
 	async findActivePeriod(): Promise<ConquestPeriod | null> {

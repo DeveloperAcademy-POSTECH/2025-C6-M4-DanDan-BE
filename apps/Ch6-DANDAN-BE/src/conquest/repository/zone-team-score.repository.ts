@@ -27,6 +27,17 @@ export class ZoneTeamScoreRepository {
 	}
 
 	/**
+	 * 기간 내 모든 구역의 팀 점수 조회 (전체 구역)
+	 */
+	async findAllZoneScoresByPeriod(periodId: string): Promise<ZoneTeamScore[]> {
+		return await this.repo.find({
+			where: { periodId },
+			relations: ["team", "zone"],
+			order: { zoneId: "ASC", totalScore: "DESC" },
+		});
+	}
+
+	/**
 	 * 특정 구역의 팀별 점수 조회 (점수 순)
 	 */
 	async findZoneScoresByPeriod(

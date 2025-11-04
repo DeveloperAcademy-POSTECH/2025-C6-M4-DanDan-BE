@@ -1,10 +1,30 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { UserRepository } from "@user/repository/user.repository";
+import { ZoneService } from "@zone/service/zone.service";
+import {
+	ConquestHistoryResponseDto,
+	CurrentPeriodInfoDto,
+	MyMapResponseDto,
+	MyRankResponseDto,
+	OverallRankingResponseDto,
+	PastPeriodDto,
+	RankingEntryDto,
+	TeamRankingResponseDto,
+	TeamScoreDto,
+	TeamStatsResponseDto,
+	UserInfoDto,
+	ZoneStatusDto,
+} from "../dto";
 import { ConquestPeriod } from "../entity/conquest-period.entity";
 import { Team } from "../entity/team.entity";
 import { UserPeriodStatus } from "../entity/user-period-status.entity";
 import { ConquestPeriodRepository } from "../repository/conquest-period.repository";
+import { PeriodUserMapRepository } from "../repository/period-user-map.repository";
+import { RankSnapshotRepository } from "../repository/rank-snapshot.repository";
 import { TeamRepository } from "../repository/team.repository";
 import { UserPeriodStatusRepository } from "../repository/user-period-status.repository";
+import { ZoneConquestStatusRepository } from "../repository/zone-conquest-status.repository";
+import { ZoneTeamScoreRepository } from "../repository/zone-team-score.repository";
 
 /**
  * 정복전 비즈니스 로직 서비스
@@ -13,8 +33,14 @@ import { UserPeriodStatusRepository } from "../repository/user-period-status.rep
 export class ConquestService {
 	constructor(
 		private readonly conquestPeriodRepository: ConquestPeriodRepository,
-		readonly _teamRepository: TeamRepository,
+		readonly teamRepository: TeamRepository,
 		private readonly userPeriodStatusRepository: UserPeriodStatusRepository,
+		private readonly zoneConquestStatusRepository: ZoneConquestStatusRepository,
+		private readonly zoneTeamScoreRepository: ZoneTeamScoreRepository,
+		private readonly rankSnapshotRepository: RankSnapshotRepository,
+		private readonly periodUserMapRepository: PeriodUserMapRepository,
+		private readonly userRepository: UserRepository,
+		private readonly zoneService: ZoneService,
 	) {}
 
 	/**
@@ -37,8 +63,7 @@ export class ConquestService {
 	 * 전체 팀 목록 조회
 	 */
 	async getAllTeams(): Promise<Team[]> {
-		// TODO: 구현 예정 - TeamRepository에 findAll() 메서드 필요
-		return [];
+		return await this.teamRepository.findAllTeams();
 	}
 
 	/**
@@ -71,7 +96,7 @@ export class ConquestService {
 		periodId: string,
 	): Promise<UserPeriodStatus> {
 		// 1. 모든 팀 조회
-		const teams = await this._teamRepository.findAllTeams();
+		const teams = await this.teamRepository.findAllTeams();
 
 		if (teams.length === 0) {
 			throw new NotFoundException("배정 가능한 팀이 없습니다.");
@@ -112,6 +137,384 @@ export class ConquestService {
 			periodId,
 			teamId: minTeamId,
 			totalScore: 0,
+		});
+	}
+
+	/**
+	 * 전체 구역의 정복 상태 조회 (지도 렌더링용)
+	 */
+	async getZonesConquestStatus(periodId: string): Promise<ZoneStatusDto[]> {
+		// 1. 모든 구역 조회
+		const allZones = await this.zoneService.getAllZones();
+
+		// 2. 구역별 정복 상태 조회
+		const conquestStatuses =
+			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
+
+		// 3. 모든 구역의 팀 점수 조회 (전체 구역)
+		const zoneTeamScores =
+			await this.zoneTeamScoreRepository.findAllZoneScoresByPeriod(periodId);
+
+		// 4. Map으로 변환 (zone_id -> conquest status)
+		const statusMap = new Map<number, (typeof conquestStatuses)[0]>();
+		for (const status of conquestStatuses) {
+			statusMap.set(status.zoneId, status);
+		}
+
+		// 5. Map으로 변환 (zone_id -> team scores)
+		const scoresMap = new Map<number, typeof zoneTeamScores>();
+		for (const score of zoneTeamScores) {
+			if (!scoresMap.has(score.zoneId)) {
+				scoresMap.set(score.zoneId, []);
+			}
+			scoresMap.get(score.zoneId)?.push(score);
+		}
+
+		// 6. 응답 데이터 구성
+		const zoneStatuses: ZoneStatusDto[] = allZones.map((zone) => {
+			const status = statusMap.get(zone.id);
+			const teamScores = scoresMap.get(zone.id) || [];
+
+			// 팀 점수 DTO 변환
+			const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
+				teamId: score.teamId,
+				teamName: score.team?.teamName || "",
+				totalScore: score.totalScore,
+			}));
+
+			return {
+				zoneId: zone.id,
+				zoneName: zone.zoneName,
+				zoneOrder: zone.zoneOrder,
+				leadingTeamId: status?.leadingTeamId || null,
+				leadingTeamName: status?.leadingTeam?.teamName || null,
+				teamScores: teamScoreDtos,
+			};
+		});
+
+		return zoneStatuses;
+	}
+
+	/**
+	 * 특정 구역의 상세 정복 상태 조회
+	 */
+	async getZoneConquestDetail(periodId: string, zoneId: number) {
+		// 1. 구역 정보 조회
+		const zone = await this.zoneService.getZoneById(zoneId);
+
+		// 2. 구역 정복 상태 조회
+		const conquestStatus =
+			await this.zoneConquestStatusRepository.findByPeriodAndZone(
+				periodId,
+				zoneId,
+			);
+
+		// 3. 특정 구역의 팀 점수 조회 (효율적)
+		const teamScores =
+			await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
+				periodId,
+				zoneId,
+			);
+
+		// 4. 팀 점수 DTO 변환
+		const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
+			teamId: score.teamId,
+			teamName: score.team?.teamName || "",
+			totalScore: score.totalScore,
+		}));
+
+		return {
+			zoneId: zone.id,
+			zoneName: zone.zoneName,
+			zoneOrder: zone.zoneOrder,
+			distanceKm: zone.distanceKm,
+			leadingTeamId: conquestStatus?.leadingTeamId || null,
+			leadingTeamName: conquestStatus?.leadingTeam?.teamName || null,
+			teamScores: teamScoreDtos,
+		};
+	}
+
+	// todo: 이후 페이지네이션이 되는 랭킹 조회 / 자기 랭킹 중심으로 조회할 수 있는 랭킹 조회 API 고려하기
+
+	/**
+	 * 팀 랭킹 조회 (상위 100명)
+	 */
+	async getTeamRanking(
+		periodId: string,
+		teamId: string,
+	): Promise<TeamRankingResponseDto> {
+		// 1. Team 정보 조회
+		const team = await this.teamRepository.findOneById(teamId);
+		if (!team) {
+			throw new NotFoundException("팀을 찾을 수 없습니다.");
+		}
+
+		// 2. 팀 랭킹 조회
+		const userStatuses = await this.userPeriodStatusRepository.findTeamRanking(
+			periodId,
+			teamId,
+			100,
+		);
+
+		// 3. RankingEntryDto 변환 (rank 순차 부여)
+		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
+			userId: status.userId,
+			userName: status.user?.name || "",
+			profileUrl: status.user?.profileUrl || null,
+			totalScore: status.totalScore,
+			rank: index + 1,
+		}));
+
+		// 4. 응답 DTO 생성
+		return new TeamRankingResponseDto({
+			periodId,
+			teamId,
+			teamName: team.teamName,
+			rankings,
+		});
+	}
+
+	/**
+	 * 전체 랭킹 조회 (상위 100명)
+	 */
+	async getOverallRanking(
+		periodId: string,
+	): Promise<OverallRankingResponseDto> {
+		// 1. 전체 랭킹 조회
+		const userStatuses =
+			await this.userPeriodStatusRepository.findOverallRanking(periodId, 100);
+
+		// 2. RankingEntryDto 변환 (rank 순차 부여)
+		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
+			userId: status.userId,
+			userName: status.user?.name || "",
+			profileUrl: status.user?.profileUrl || null,
+			totalScore: status.totalScore,
+			rank: index + 1,
+		}));
+
+		// 3. 응답 DTO 생성
+		return new OverallRankingResponseDto({
+			periodId,
+			rankings,
+		});
+	}
+
+	/**
+	 * 내 순위 조회
+	 */
+	async getMyRank(
+		userId: string,
+		periodId: string,
+	): Promise<MyRankResponseDto> {
+		// 1. 사용자 정복전 상태 조회 (팀 배정 정보 포함)
+		const userStatus = await this.getUserPeriodStatus(userId, periodId);
+
+		// 2. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
+		const teamRankings = await this.userPeriodStatusRepository.findTeamRanking(
+			periodId,
+			userStatus.teamId,
+			1000, // 전체 조회
+		);
+		const rankInTeam =
+			teamRankings.findIndex((status) => status.userId === userId) + 1;
+
+		// 3. 전체 순위 계산 (나보다 점수 높은 사람 수 + 1)
+		const overallRankings =
+			await this.userPeriodStatusRepository.findOverallRanking(periodId, 1000);
+		const rankOverall =
+			overallRankings.findIndex((status) => status.userId === userId) + 1;
+
+		// 4. 응답 DTO 생성
+		return new MyRankResponseDto({
+			periodId,
+			userId: userStatus.userId,
+			userName: userStatus.user?.name || "",
+			profileUrl: userStatus.user?.profileUrl || null,
+			totalScore: userStatus.totalScore,
+			rankInTeam,
+			rankOverall,
+			teamId: userStatus.teamId,
+			teamName: userStatus.team?.teamName || "",
+			teamColor: userStatus.team?.teamColor || "",
+		});
+	}
+
+	/**
+	 * 사용자 정복전 히스토리 조회
+	 */
+	async getUserConquestHistory(
+		userId: string,
+	): Promise<ConquestHistoryResponseDto> {
+		// 1. User 정보 조회
+		const user = await this.userRepository.findById(userId);
+		if (!user) {
+			throw new NotFoundException("사용자를 찾을 수 없습니다.");
+		}
+
+		const userInfo: UserInfoDto = {
+			id: user.id,
+			name: user.name,
+			profileUrl: user.profileUrl || null,
+			totalVictoryCount: user.totalVictoryCount,
+			totalScore: user.totalScore,
+		};
+
+		// 2. 현재 활성 Period 조회 (있으면)
+		let currentPeriodInfo: CurrentPeriodInfoDto | null = null;
+		try {
+			const currentPeriod = await this.getCurrentPeriod();
+			const userPeriodStatus =
+				await this.userPeriodStatusRepository.findByUserAndPeriod(
+					userId,
+					currentPeriod.id,
+				);
+
+			if (userPeriodStatus) {
+				// 현재 순위 계산 (getMyRank 로직 재활용)
+				const myRank = await this.getMyRank(userId, currentPeriod.id);
+
+				currentPeriodInfo = {
+					periodId: currentPeriod.id,
+					weekIndex: currentPeriod.weekIndex,
+					teamId: myRank.teamId,
+					teamName: myRank.teamName,
+					teamColor: myRank.teamColor,
+					score: myRank.totalScore,
+					rankInTeam: myRank.rankInTeam,
+					rankOverall: myRank.rankOverall,
+				};
+			}
+		} catch (_error) {
+			// 현재 진행 중인 기간이 없으면 null
+			currentPeriodInfo = null;
+		}
+
+		// 3. RankSnapshot 조회 (과거 히스토리)
+		const rankSnapshots =
+			await this.rankSnapshotRepository.findUserHistory(userId);
+
+		// 4. 각 과거 기간의 PeriodUserMap 조회 (지도 URL)
+		const periodIds = rankSnapshots.map((snapshot) => snapshot.periodId);
+		const userMaps = await Promise.all(
+			periodIds.map((periodId) =>
+				this.periodUserMapRepository.findByPeriodAndUser(periodId, userId),
+			),
+		);
+
+		// Map으로 변환 (periodId -> mapImageUrl)
+		const mapUrlMap = new Map<string, string | null>();
+		for (const userMap of userMaps) {
+			if (userMap) {
+				mapUrlMap.set(userMap.periodId, userMap.mapImageUrl);
+			}
+		}
+
+		// 5. PastPeriodDto 변환
+		const pastPeriods: PastPeriodDto[] = rankSnapshots.map((snapshot) => ({
+			periodId: snapshot.periodId,
+			weekIndex: snapshot.period?.weekIndex || 0,
+			teamId: snapshot.teamId,
+			teamName: snapshot.team?.teamName || "",
+			teamColor: snapshot.team?.teamColor || "",
+			finalScore: snapshot.finalScore,
+			rankInTeam: snapshot.rankInTeam,
+			rankOverall: snapshot.rankOverall,
+			zonesConquered: snapshot.zonesConquered,
+			isWinner: snapshot.period?.winningTeamId === snapshot.teamId,
+			isTopContributor: snapshot.isTopContributor,
+			mapImageUrl: mapUrlMap.get(snapshot.periodId) || null,
+		}));
+
+		// 6. DTO 조합하여 반환
+		return new ConquestHistoryResponseDto({
+			user: userInfo,
+			currentPeriod: currentPeriodInfo,
+			pastPeriods,
+		});
+	}
+
+	/**
+	 * 내 정복 지도 조회
+	 */
+	async getMyMap(userId: string, periodId: string): Promise<MyMapResponseDto> {
+		// 1. PeriodUserMap 조회
+		const periodUserMap =
+			await this.periodUserMapRepository.findByPeriodAndUser(periodId, userId);
+
+		if (!periodUserMap) {
+			throw new NotFoundException(
+				"해당 기간의 지도 이미지를 찾을 수 없습니다.",
+			);
+		}
+
+		// 2. Period 정보 조회 (weekIndex 필요)
+		const period = await this.conquestPeriodRepository.findById(periodId);
+		if (!period) {
+			throw new NotFoundException("정복전 기간을 찾을 수 없습니다.");
+		}
+
+		// 3. MyMapResponseDto 반환
+		return new MyMapResponseDto({
+			periodId: periodUserMap.periodId,
+			weekIndex: period.weekIndex,
+			mapImageUrl: periodUserMap.mapImageUrl,
+			mapImageKey: periodUserMap.mapImageKey,
+			createdAt: periodUserMap.createdAt.toISOString(),
+		});
+	}
+
+	/**
+	 * 팀 통계 조회
+	 */
+	// question: 유저 수가 증가할수록 시간이 많이 들텐데, 이건 스케줄러로 실행하는건가?
+	async getTeamStats(
+		periodId: string,
+		teamId: string,
+	): Promise<TeamStatsResponseDto> {
+		// 1. Team 정보 조회
+		const team = await this.teamRepository.findOneById(teamId);
+		if (!team) {
+			throw new NotFoundException("팀을 찾을 수 없습니다.");
+		}
+
+		// 2. 팀 멤버 목록 및 점수 조회
+		const teamMembers = await this.userPeriodStatusRepository.findTeamRanking(
+			periodId,
+			teamId,
+			10000, // 전체 조회
+		);
+
+		// note: 성능 저하 요소
+		// 3. 팀 총점 계산
+		const totalScore = teamMembers.reduce(
+			(sum, member) => sum + member.totalScore,
+			0,
+		);
+
+		// 4. 팀 평균 점수 계산
+		const averageScore =
+			teamMembers.length > 0 ? Math.round(totalScore / teamMembers.length) : 0;
+
+		// 5. 팀이 선두인 구역 수 조회 (leading)
+		const leadingZones =
+			await this.zoneConquestStatusRepository.findByLeadingTeam(
+				periodId,
+				teamId,
+			);
+		const zonesLeading = leadingZones.length;
+
+		// 6. 응답 DTO 생성
+		return new TeamStatsResponseDto({
+			periodId,
+			teamId,
+			teamName: team.teamName,
+			teamColor: team.teamColor,
+			totalMembers: teamMembers.length,
+			totalScore,
+			averageScore,
+			zonesConquered: zonesLeading, // MVP: leading = conquered
+			zonesLeading,
 		});
 	}
 }
