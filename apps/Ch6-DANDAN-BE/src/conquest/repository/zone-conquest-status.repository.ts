@@ -50,4 +50,30 @@ export class ZoneConquestStatusRepository {
 			order: { zoneId: "ASC" },
 		});
 	}
+
+	/**
+	 * ZoneConquestStatus Upsert (Insert or Update)
+	 */
+	async upsert(data: {
+		periodId: string;
+		zoneId: number;
+		leadingTeamId: string | null;
+	}): Promise<void> {
+		await this.repo.upsert(
+			{
+				periodId: data.periodId,
+				zoneId: data.zoneId,
+				leadingTeamId: data.leadingTeamId,
+				updatedAt: new Date(),
+			},
+			["periodId", "zoneId"],
+		);
+	}
+
+	/**
+	 * 기간별 모든 ZoneConquestStatus 삭제 (재계산 시 사용)
+	 */
+	async deleteByPeriod(periodId: string): Promise<void> {
+		await this.repo.delete({ periodId });
+	}
 }

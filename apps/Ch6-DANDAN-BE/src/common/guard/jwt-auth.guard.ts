@@ -29,8 +29,7 @@ export class JwtAuthGuard implements CanActivate {
 		if (isPublic) return true;
 
 		const request = context.switchToHttp().getRequest<Request>();
-		const auth =
-			request.headers["authorization"] || request.headers["Authorization"];
+		const auth = request.headers.authorization || request.headers.Authorization;
 		if (!auth || Array.isArray(auth)) {
 			throw new UnauthorizedException("인증 토큰이 필요합니다.");
 		}

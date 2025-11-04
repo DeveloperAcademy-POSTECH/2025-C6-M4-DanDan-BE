@@ -77,8 +77,8 @@ export class ConquestScheduler {
 
 	/**
 	 * 매시간 정각 - 집계 테이블 동기화
-	 * - zone_team_score 동기화
-	 * - zone_conquest_status 동기화
+	 * - zone_team_score 동기화 (MVP: 이벤트로 실시간 업데이트되므로 스킵)
+	 * - zone_conquest_status 동기화 (안전장치: zone_team_score 기반 재계산)
 	 */
 	@Cron(CronExpression.EVERY_HOUR, {
 		name: "aggregation-sync",
@@ -87,8 +87,15 @@ export class ConquestScheduler {
 	async handleAggregationSync() {
 		this.logger.debug("=== Aggregation Sync Started ===");
 		try {
-			// TODO: Phase 3.4에서 구현
-			this.logger.debug("Aggregation sync completed");
+			// 1. 현재 활성 기간 조회
+			const currentPeriod = await this.conquestService.getCurrentPeriod();
+
+			// 2. 모든 집계 테이블 동기화
+			await this.conquestService.syncAllAggregations(currentPeriod.id);
+
+			this.logger.debug(
+				`Aggregation sync completed for period ${currentPeriod.id} (Week ${currentPeriod.weekIndex})`,
+			);
 		} catch (error) {
 			this.logger.error(
 				`Aggregation sync failed: ${error.message}`,

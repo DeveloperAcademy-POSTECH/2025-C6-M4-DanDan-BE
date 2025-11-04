@@ -67,7 +67,7 @@ export default registerAs(LOGGER_CONFIG_KEY, (): WinstonModuleOptions => {
 	// Circular reference 안전 처리 함수
 	const safeStringify = (obj: any): string => {
 		const seen = new WeakSet();
-		return JSON.stringify(obj, (key, value) => {
+		return JSON.stringify(obj, (_key, value) => {
 			// 함수는 제외
 			if (typeof value === "function") {
 				return undefined;

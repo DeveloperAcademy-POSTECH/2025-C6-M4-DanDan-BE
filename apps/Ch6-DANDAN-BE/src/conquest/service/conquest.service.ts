@@ -867,4 +867,61 @@ export class ConquestService {
 
 		return shuffled;
 	}
+
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Aggregation Sync Methods (Phase 3.4)
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+	/**
+	 * ZoneConquestStatus 동기화 (zone_team_score 기반)
+	 * - zone_team_score의 최고 점수 팀을 기준으로 leadingTeamId 업데이트
+	 * - 동점인 경우 null로 설정
+	 */
+	async syncZoneConquestStatus(periodId: string): Promise<void> {
+		// 1. 모든 구역 조회
+		const allZones = await this.zoneService.getAllZones();
+
+		// 2. 각 구역별로 팀 점수 조회 및 leadingTeam 결정
+		for (const zone of allZones) {
+			const teamScores =
+				await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
+					periodId,
+					zone.id,
+				);
+
+			// 3. 최고 점수 팀 결정
+			let leadingTeamId: string | null = null;
+
+			if (teamScores.length > 0) {
+				const topScore = teamScores[0].totalScore;
+				const topTeams = teamScores.filter((s) => s.totalScore === topScore);
+
+				// 동점이 아닌 경우에만 leadingTeamId 설정
+				if (topTeams.length === 1) {
+					leadingTeamId = topTeams[0].teamId;
+				}
+			}
+
+			// 4. ZoneConquestStatus 업데이트 (upsert)
+			await this.zoneConquestStatusRepository.upsert({
+				periodId,
+				zoneId: zone.id,
+				leadingTeamId,
+			});
+		}
+	}
+
+	/**
+	 * 모든 집계 테이블 동기화
+	 * - 주기적으로 실행하여 데이터 일관성 보장
+	 * - MVP: ZoneConquestStatus만 동기화 (ZoneTeamScore는 이벤트로 실시간 업데이트)
+	 */
+	async syncAllAggregations(periodId: string): Promise<void> {
+		// MVP: zone_conquest_status만 동기화
+		// (zone_team_score는 ConquestEventListener를 통해 실시간 업데이트됨)
+		await this.syncZoneConquestStatus(periodId);
+
+		// TODO: Phase 4 - score_acquisition에서 zone_team_score 재계산 (선택적)
+		// await this.syncZoneTeamScoresFromScoreAcquisition(periodId);
+	}
 }
