@@ -43,4 +43,38 @@ export class ConquestPeriodRepository {
 			where: { weekIndex },
 		});
 	}
+
+	/**
+	 * 마지막 정복전 기간 조회 (weekIndex 기준)
+	 */
+	async findLastPeriod(): Promise<ConquestPeriod | null> {
+		return await this.repo.findOne({
+			order: { weekIndex: "DESC" },
+		});
+	}
+
+	/**
+	 * 정복전 기간 생성
+	 */
+	async create(data: {
+		weekIndex: number;
+		startDate: Date;
+		endDate: Date;
+		status?: ConquestPeriodStatus;
+	}): Promise<ConquestPeriod> {
+		const period = this.repo.create({
+			weekIndex: data.weekIndex,
+			startDate: data.startDate,
+			endDate: data.endDate,
+			status: data.status || ConquestPeriodStatus.ACTIVE,
+		});
+		return await this.repo.save(period);
+	}
+
+	/**
+	 * 정복전 기간 업데이트
+	 */
+	async update(periodId: string, data: Partial<ConquestPeriod>): Promise<void> {
+		await this.repo.update({ id: periodId }, data);
+	}
 }

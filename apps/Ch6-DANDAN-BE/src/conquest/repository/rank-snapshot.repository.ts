@@ -67,4 +67,14 @@ export class RankSnapshotRepository {
 			take: limit,
 		});
 	}
+
+	/**
+	 * 랭킹 스냅샷 일괄 생성
+	 */
+	async createMany(
+		snapshots: Partial<RankSnapshot>[],
+	): Promise<RankSnapshot[]> {
+		const entities = this.repo.create(snapshots);
+		return await this.repo.save(entities);
+	}
 }

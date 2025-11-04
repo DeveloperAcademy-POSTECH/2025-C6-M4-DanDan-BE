@@ -611,4 +611,260 @@ export class ConquestService {
 
 		return result;
 	}
+
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Period Transition Methods (Phase 3.2)
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+	/**
+	 * 정복전 기간 종료 및 승자 결정
+	 * - 매주 월요일 05:00 실행
+	 * - 각 구역의 leading team을 기준으로 점령 수 계산
+	 * - 가장 많은 구역을 점령한 팀이 승리
+	 */
+	async completePeriod(periodId: string): Promise<void> {
+		// 1. Period 조회
+		const period = await this.conquestPeriodRepository.findById(periodId);
+		if (!period) {
+			throw new NotFoundException("정복전 기간을 찾을 수 없습니다.");
+		}
+
+		// 2. 구역 정복 상태 조회
+		const zoneStatuses =
+			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
+
+		// 3. 팀별 점령 구역 수 계산
+		const teamConquestCount = new Map<string, number>();
+
+		for (const status of zoneStatuses) {
+			if (status.leadingTeamId) {
+				const count = teamConquestCount.get(status.leadingTeamId) || 0;
+				teamConquestCount.set(status.leadingTeamId, count + 1);
+			}
+		}
+
+		// 4. 승리 팀 결정 (가장 많은 구역을 점령한 팀)
+		let winningTeamId: string | null = null;
+		let maxConquests = 0;
+
+		for (const [teamId, count] of teamConquestCount.entries()) {
+			if (count > maxConquests) {
+				maxConquests = count;
+				winningTeamId = teamId;
+			}
+		}
+
+		// 5. Period 업데이트 (status=completed, winningTeamId 설정)
+		await this.conquestPeriodRepository.update(periodId, {
+			status: "completed" as any,
+			winningTeamId,
+		});
+
+		// 6. 승리 팀 멤버들의 totalVictoryCount 증가
+		if (winningTeamId) {
+			const winningMembers =
+				await this.userPeriodStatusRepository.findTeamRanking(
+					periodId,
+					winningTeamId,
+					10000, // 전체 조회
+				);
+
+			const winningUserIds = winningMembers.map((member) => member.userId);
+			await this.userRepository.incrementVictoryCount(winningUserIds);
+		}
+	}
+
+	/**
+	 * 랭킹 스냅샷 생성
+	 * - 정복전 종료 시 최종 랭킹 저장
+	 * - 히스토리 조회 API에서 사용
+	 */
+	async createRankSnapshots(periodId: string): Promise<void> {
+		// 1. Period 조회 (winning team 정보 필요)
+		const period = await this.conquestPeriodRepository.findById(periodId);
+		if (!period) {
+			throw new NotFoundException("정복전 기간을 찾을 수 없습니다.");
+		}
+
+		// 2. 모든 사용자 상태 조회 (전체 랭킹 순)
+		const allUserStatuses =
+			await this.userPeriodStatusRepository.findAllByPeriod(periodId);
+
+		// 3. 승리 팀이 점령한 구역 수 계산
+		let zonesConquered = 0;
+		if (period.winningTeamId) {
+			const conqueredZones =
+				await this.zoneConquestStatusRepository.findByLeadingTeam(
+					periodId,
+					period.winningTeamId,
+				);
+			zonesConquered = conqueredZones.length;
+		}
+
+		// 4. 팀별로 랭킹 계산 (Map<teamId, UserPeriodStatus[]>)
+		const teamMembersMap = new Map<string, typeof allUserStatuses>();
+		for (const status of allUserStatuses) {
+			const teamId = status.teamId;
+			if (!teamMembersMap.has(teamId)) {
+				teamMembersMap.set(teamId, []);
+			}
+			teamMembersMap.get(teamId)?.push(status);
+		}
+
+		// 5. 각 팀별로 점수 기준 정렬 (이미 정렬되어 있지만 명시적으로)
+		for (const [_teamId, members] of teamMembersMap.entries()) {
+			members.sort((a, b) => b.totalScore - a.totalScore);
+		}
+
+		// 6. RankSnapshot 데이터 생성
+		const snapshots: Partial<any>[] = [];
+
+		for (
+			let overallRank = 0;
+			overallRank < allUserStatuses.length;
+			overallRank++
+		) {
+			const status = allUserStatuses[overallRank];
+			const teamMembers = teamMembersMap.get(status.teamId) || [];
+			const rankInTeam =
+				teamMembers.findIndex((m) => m.userId === status.userId) + 1;
+
+			snapshots.push({
+				periodId,
+				userId: status.userId,
+				teamId: status.teamId,
+				finalScore: status.totalScore,
+				rankInTeam,
+				rankOverall: overallRank + 1,
+				zonesConquered:
+					status.teamId === period.winningTeamId ? zonesConquered : 0,
+				isTopContributor: overallRank < 15, // 상위 15명
+			});
+		}
+
+		// 7. 스냅샷 일괄 저장
+		if (snapshots.length > 0) {
+			await this.rankSnapshotRepository.createMany(snapshots);
+		}
+	}
+
+	/**
+	 * 새로운 정복전 기간 시작
+	 * - 이전 기간 종료 후 자동으로 다음 기간 생성
+	 * - 매주 월요일 05:00에 새 기간 시작
+	 */
+	async startNewPeriod(): Promise<ConquestPeriod> {
+		// 1. 마지막 기간 조회
+		const lastPeriod = await this.conquestPeriodRepository.findLastPeriod();
+
+		// 2. 다음 weekIndex 계산
+		const nextWeekIndex = (lastPeriod?.weekIndex || 0) + 1;
+
+		// 3. 다음 월요일 05:00 계산
+		const now = new Date();
+		const startDate = this.getNextMonday(now);
+		startDate.setHours(5, 0, 0, 0);
+
+		// 4. 종료일 계산 (시작일 + 7일)
+		const endDate = new Date(startDate);
+		endDate.setDate(endDate.getDate() + 7);
+
+		// 5. 새 기간 생성
+		const newPeriod = await this.conquestPeriodRepository.create({
+			weekIndex: nextWeekIndex,
+			startDate,
+			endDate,
+			status: "active" as any,
+		});
+
+		return newPeriod;
+	}
+
+	/**
+	 * 모든 사용자에게 팀 재배정
+	 * - 새 기간 시작 시 모든 사용자를 무작위로 팀 배정
+	 * - Fisher-Yates Shuffle 사용하여 공정한 분배
+	 */
+	async reassignAllUsersToTeams(periodId: string): Promise<void> {
+		// 1. 모든 사용자 조회
+		const allUsers = await this.userRepository.findAll();
+
+		if (allUsers.length === 0) {
+			return; // 사용자가 없으면 종료
+		}
+
+		// 2. 모든 팀 조회
+		const teams = await this.teamRepository.findAllTeams();
+
+		if (teams.length === 0) {
+			throw new NotFoundException("배정 가능한 팀이 없습니다.");
+		}
+
+		// 3. Fisher-Yates Shuffle로 사용자 섞기
+		const shuffledUsers = this.shuffleArray([...allUsers]);
+
+		// 4. 팀 크기 계산 (균등 분배)
+		const teamSize = Math.ceil(shuffledUsers.length / teams.length);
+
+		// 5. UserPeriodStatus 생성 데이터 준비
+		const assignments: Array<{
+			userId: string;
+			periodId: string;
+			teamId: string;
+			totalScore: number;
+		}> = [];
+
+		for (let i = 0; i < shuffledUsers.length; i++) {
+			const teamIndex = Math.floor(i / teamSize) % teams.length;
+			assignments.push({
+				userId: shuffledUsers[i].id,
+				periodId,
+				teamId: teams[teamIndex].id,
+				totalScore: 0,
+			});
+		}
+
+		// 6. 배치 삽입 (성능 최적화)
+		await this.userPeriodStatusRepository.createMany(assignments);
+	}
+
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Helper Methods
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+	/**
+	 * 다음 월요일 날짜 계산
+	 * @param from 기준 날짜 (기본값: 현재)
+	 * @returns 다음 월요일 00:00:00
+	 */
+	private getNextMonday(from: Date = new Date()): Date {
+		const date = new Date(from);
+		const dayOfWeek = date.getDay(); // 0 (일요일) ~ 6 (토요일)
+
+		// 월요일까지 남은 일수 계산
+		// 월요일(1)인 경우: 7일 후
+		// 화요일(2)인 경우: 6일 후
+		// 일요일(0)인 경우: 1일 후
+		const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+
+		date.setDate(date.getDate() + daysUntilMonday);
+		date.setHours(0, 0, 0, 0);
+
+		return date;
+	}
+
+	/**
+	 * Fisher-Yates Shuffle 알고리즘
+	 * - 배열을 무작위로 섞음 (공정한 분배)
+	 */
+	private shuffleArray<T>(array: T[]): T[] {
+		const shuffled = [...array];
+
+		for (let i = shuffled.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+		}
+
+		return shuffled;
+	}
 }

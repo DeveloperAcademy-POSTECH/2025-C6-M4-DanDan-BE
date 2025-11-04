@@ -1,5 +1,6 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { ConquestService } from "../service/conquest.service";
 import { RedisCacheService } from "../service/redis-cache.service";
 
@@ -10,10 +11,9 @@ import { RedisCacheService } from "../service/redis-cache.service";
  */
 @Injectable()
 export class ConquestScheduler {
-	// TODO: WinstonModule 로거로 변경하기
-	private readonly logger = new Logger(ConquestScheduler.name);
-
 	constructor(
+		@Inject(WINSTON_MODULE_NEST_PROVIDER)
+		private readonly logger: LoggerService,
 		private readonly conquestService: ConquestService,
 		private readonly cacheService: RedisCacheService,
 	) {}
@@ -32,13 +32,46 @@ export class ConquestScheduler {
 	async handlePeriodTransition() {
 		this.logger.log("=== Period Transition Started ===");
 		try {
-			// TODO: Phase 3.2 및 3.3에서 구현
-			this.logger.log("Period transition completed successfully");
+			// 1. 현재 활성 기간 조회
+			const currentPeriod = await this.conquestService.getCurrentPeriod();
+			this.logger.log(
+				`Current period: ${currentPeriod.id} (Week ${currentPeriod.weekIndex})`,
+			);
+
+			// 2. 이전 기간 종료 및 승자 결정
+			this.logger.log("Step 1: Completing current period...");
+			await this.conquestService.completePeriod(currentPeriod.id);
+
+			// 3. 랭킹 스냅샷 생성 (히스토리용)
+			this.logger.log("Step 2: Creating rank snapshots...");
+			await this.conquestService.createRankSnapshots(currentPeriod.id);
+
+			// 4. 새 기간 시작
+			this.logger.log("Step 3: Starting new period...");
+			const newPeriod = await this.conquestService.startNewPeriod();
+			this.logger.log(
+				`New period created: ${newPeriod.id} (Week ${newPeriod.weekIndex})`,
+			);
+
+			// 5. 모든 사용자에게 팀 재배정
+			// todo: 작업 중 기획이 바뀌어서 나중에 수정할 필요가 있음.
+			this.logger.log("Step 4: Reassigning teams to all users...");
+			await this.conquestService.reassignAllUsersToTeams(newPeriod.id);
+
+			// 6. 모든 캐시 무효화 (새 기간이 시작되었으므로)
+			this.logger.log("Step 5: Invalidating all caches...");
+			await this.cacheService.invalidateAllForPeriod(currentPeriod.id);
+			await this.cacheService.invalidateAllForPeriod(newPeriod.id);
+
+			this.logger.log(
+				`=== Period Transition Completed Successfully (Week ${currentPeriod.weekIndex} → Week ${newPeriod.weekIndex}) ===`,
+			);
 		} catch (error) {
 			this.logger.error(
 				`Period transition failed: ${error.message}`,
 				error.stack,
 			);
+			// TODO: Phase 4 - 알림 전송 (Slack, Discord 등)
 		}
 	}
 
@@ -69,6 +102,7 @@ export class ConquestScheduler {
 	 * - 자주 조회되는 랭킹 데이터를 미리 캐싱
 	 * - 캐시 만료 직전에 갱신하여 사용자 경험 향상
 	 */
+	// todo: 나중에 다시 이해하기
 	@Cron(CronExpression.EVERY_5_MINUTES, {
 		name: "cache-warmup",
 		timeZone: "Asia/Seoul",
@@ -76,8 +110,42 @@ export class ConquestScheduler {
 	async handleCacheWarmup() {
 		this.logger.debug("=== Cache Warmup Started ===");
 		try {
-			// TODO: Phase 3.3에서 구현
-			this.logger.debug("Cache warmup completed");
+			// 1. 현재 활성 기간 조회
+			const currentPeriod = await this.conquestService.getCurrentPeriod();
+
+			// 2. 모든 팀 조회
+			const teams = await this.conquestService.getAllTeams();
+
+			// 3. 각 팀의 랭킹 캐시 워밍업
+			const warmupPromises: Promise<any>[] = teams.map(async (team) => {
+				try {
+					// 팀 랭킹 조회 (캐시 저장됨)
+					await this.conquestService.getTeamRanking(currentPeriod.id, team.id);
+					// 팀 통계 조회 (캐시 저장됨)
+					await this.conquestService.getTeamStats(currentPeriod.id, team.id);
+				} catch (error) {
+					this.logger.warn(
+						`Cache warmup failed for team ${team.teamName}: ${error.message}`,
+					);
+				}
+			});
+
+			// 4. 전체 랭킹 캐시 워밍업
+			warmupPromises.push(
+				this.conquestService.getOverallRanking(currentPeriod.id),
+			);
+
+			// 5. 구역 상태 캐시 워밍업
+			warmupPromises.push(
+				this.conquestService.getZonesConquestStatus(currentPeriod.id),
+			);
+
+			// 6. 모든 워밍업 작업 실행 (병렬)
+			await Promise.allSettled(warmupPromises);
+
+			this.logger.debug(
+				`Cache warmup completed for ${teams.length} teams + overall ranking + zone status`,
+			);
 		} catch (error) {
 			this.logger.error(`Cache warmup failed: ${error.message}`, error.stack);
 		}
@@ -85,8 +153,8 @@ export class ConquestScheduler {
 
 	/**
 	 * 매일 자정 05분 - 일일 데이터 정리
-	 * - 이전 날짜의 daily_zone_check 데이터 삭제
-	 * - 오래된 캐시 정리
+	 * - 이전 날짜의 daily_zone_check 데이터 삭제 (향후 구현)
+	 * - 오래된 캐시 정리 (향후 구현)
 	 */
 	@Cron("5 0 * * *", {
 		name: "daily-cleanup",
@@ -95,8 +163,13 @@ export class ConquestScheduler {
 	async handleDailyCleanup() {
 		this.logger.debug("=== Daily Cleanup Started ===");
 		try {
-			// TODO: Phase 3.3에서 구현
-			this.logger.debug("Daily cleanup completed");
+			// TODO: Phase 4 - daily_zone_check 테이블 구현 후 정리 로직 추가
+			// 예: await this.dailyZoneCheckService.deleteOldRecords(yesterday);
+
+			// TODO: Phase 4 - Redis 캐시 정리 (필요 시)
+			// 예: await this.cacheService.cleanupExpiredKeys();
+
+			this.logger.debug("Daily cleanup completed (no-op for now)");
 		} catch (error) {
 			this.logger.error(`Daily cleanup failed: ${error.message}`, error.stack);
 		}
