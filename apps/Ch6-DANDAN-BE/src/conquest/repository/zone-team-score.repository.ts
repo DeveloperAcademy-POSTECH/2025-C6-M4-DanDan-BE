@@ -64,4 +64,32 @@ export class ZoneTeamScoreRepository {
 			order: { zoneId: "ASC" },
 		});
 	}
+
+	/**
+	 * ZoneTeamScore Upsert (Insert or Update)
+	 */
+	async upsert(data: {
+		periodId: string;
+		zoneId: number;
+		teamId: string;
+		totalScore: number;
+	}): Promise<void> {
+		await this.repo.upsert(
+			{
+				periodId: data.periodId,
+				zoneId: data.zoneId,
+				teamId: data.teamId,
+				totalScore: data.totalScore,
+				updatedAt: new Date(),
+			},
+			["periodId", "zoneId", "teamId"],
+		);
+	}
+
+	/**
+	 * 기간별 모든 ZoneTeamScore 삭제 (재계산 시 사용)
+	 */
+	async deleteByPeriod(periodId: string): Promise<void> {
+		await this.repo.delete({ periodId });
+	}
 }

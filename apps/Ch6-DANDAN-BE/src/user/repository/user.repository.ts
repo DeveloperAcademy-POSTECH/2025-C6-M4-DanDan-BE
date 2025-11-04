@@ -77,4 +77,29 @@ export class UserRepository {
 			.limit(limit)
 			.getMany();
 	}
+
+	/**
+	 * 모든 User 조회
+	 */
+	async findAll(): Promise<User[]> {
+		return this.repo.find({
+			order: { createdAt: "ASC" },
+		});
+	}
+
+	/**
+	 * User의 totalVictoryCount 증가
+	 */
+	async incrementVictoryCount(userIds: string[]): Promise<void> {
+		if (userIds.length === 0) return;
+
+		await this.repo
+			.createQueryBuilder()
+			.update(User)
+			.set({
+				totalVictoryCount: () => "totalVictoryCount + 1",
+			})
+			.whereInIds(userIds)
+			.execute();
+	}
 }

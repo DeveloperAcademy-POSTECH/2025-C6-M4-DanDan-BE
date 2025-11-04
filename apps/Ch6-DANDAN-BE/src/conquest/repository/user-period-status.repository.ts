@@ -89,4 +89,41 @@ export class UserPeriodStatusRepository {
 		});
 		return await this.repo.save(status);
 	}
+
+	/**
+	 * UserPeriodStatus 일괄 생성 (배치 삽입)
+	 */
+	async createMany(
+		data: Array<{
+			userId: string;
+			periodId: string;
+			teamId: string;
+			totalScore?: number;
+		}>,
+	): Promise<void> {
+		if (data.length === 0) return;
+
+		const entities = data.map((item) =>
+			this.repo.create({
+				userId: item.userId,
+				periodId: item.periodId,
+				teamId: item.teamId,
+				totalScore: item.totalScore || 0,
+			}),
+		);
+
+		// 배치 삽입 (효율적)
+		await this.repo.insert(entities);
+	}
+
+	/**
+	 * 특정 기간의 모든 사용자 상태 조회 (전체)
+	 */
+	async findAllByPeriod(periodId: string): Promise<UserPeriodStatus[]> {
+		return await this.repo.find({
+			where: { periodId },
+			relations: ["user", "team"],
+			order: { totalScore: "DESC" },
+		});
+	}
 }

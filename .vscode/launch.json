@@ -1,23 +1,23 @@
 {
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Debug Ch6-DANDAN-BE with Nx",
-      "runtimeExecutable": "pnpm exec",
-      "runtimeArgs": ["nx", "serve", "Ch6-DANDAN-BE"],
-      "env": {
-        "NODE_OPTIONS": "--inspect=9229"
-      },
-      "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "skipFiles": ["<node_internals>/**"],
-      "sourceMaps": true,
-      "outFiles": [
-        "${workspaceFolder}/apps/Ch6-DANDAN-BE/dist/**/*.(m|c|)js",
-        "!**/node_modules/**"
-      ]
-    }
-  ]
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "node",
+			"request": "launch",
+			"name": "Debug Ch6-DANDAN-BE with Nx",
+			"runtimeExecutable": "pnpm exec",
+			"runtimeArgs": ["nx", "serve", "Ch6-DANDAN-BE"],
+			"env": {
+				"NODE_OPTIONS": "--inspect=9229"
+			},
+			"console": "integratedTerminal",
+			"internalConsoleOptions": "neverOpen",
+			"skipFiles": ["<node_internals>/**"],
+			"sourceMaps": true,
+			"outFiles": [
+				"${workspaceFolder}/apps/Ch6-DANDAN-BE/dist/**/*.(m|c|)js",
+				"!**/node_modules/**"
+			]
+		}
+	]
 }

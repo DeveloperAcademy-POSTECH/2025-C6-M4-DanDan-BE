@@ -17,17 +17,17 @@
  *   - 여러 개를 되돌리려면 여러 번 실행하세요
  */
 
-import { AppDataSource } from '../apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config';
+import { AppDataSource } from "../apps/Ch6-DANDAN-BE/src/config/typeorm-cli.config";
 
 // ANSI 색상 코드
 const colors = {
-	reset: '\x1b[0m',
-	bright: '\x1b[1m',
-	green: '\x1b[32m',
-	yellow: '\x1b[33m',
-	red: '\x1b[31m',
-	cyan: '\x1b[36m',
-	gray: '\x1b[90m',
+	reset: "\x1b[0m",
+	bright: "\x1b[1m",
+	green: "\x1b[32m",
+	yellow: "\x1b[33m",
+	red: "\x1b[31m",
+	cyan: "\x1b[36m",
+	gray: "\x1b[90m",
 };
 
 function log(message: string, color = colors.reset) {
@@ -52,21 +52,21 @@ function warning(message: string) {
 
 async function revertMigration() {
 	const args = process.argv.slice(2);
-	const isFake = args.includes('--fake');
+	const isFake = args.includes("--fake");
 
 	try {
-		log('');
-		info('DataSource 초기화 중...');
+		log("");
+		info("DataSource 초기화 중...");
 		await AppDataSource.initialize();
-		success('DataSource 초기화 완료');
+		success("DataSource 초기화 완료");
 
-		const env = process.env.NODE_ENV || 'development';
-		log('');
+		const env = process.env.NODE_ENV || "development";
+		log("");
 		info(`환경: ${env}`);
 		log(`데이터베이스: ${AppDataSource.options.database}`, colors.gray);
 
 		if (isFake) {
-			warning('FAKE MODE: Migration을 되돌리지 않고 기록만 제거합니다.');
+			warning("FAKE MODE: Migration을 되돌리지 않고 기록만 제거합니다.");
 		}
 
 		// 실행된 migration 목록 확인
@@ -77,44 +77,50 @@ async function revertMigration() {
 			// false를 반환하면 모든 migration이 실행됨
 		}
 
-		log('');
-		warning('가장 최근 Migration을 되돌립니다...');
+		log("");
+		warning("가장 최근 Migration을 되돌립니다...");
 
 		await AppDataSource.undoLastMigration({
-			transaction: 'all',
+			transaction: "all",
 			fake: isFake,
 		});
 
-		log('');
-		success('Migration 되돌리기 완료!');
+		log("");
+		success("Migration 되돌리기 완료!");
 
 		await AppDataSource.destroy();
-		log('');
-		success('작업 완료!');
-		console.log('');
-		info('다음 단계:');
-		log('  pnpm migration:status 명령어로 상태를 확인하세요', colors.gray);
+		log("");
+		success("작업 완료!");
+		console.log("");
+		info("다음 단계:");
+		log("  pnpm migration:status 명령어로 상태를 확인하세요", colors.gray);
 	} catch (err: unknown) {
-		log('');
-		error('오류 발생!');
+		log("");
+		error("오류 발생!");
 
 		if (err instanceof Error) {
-			if (err.message.includes('No migrations') || err.message.includes('not found')) {
-				warning('되돌릴 Migration이 없습니다.');
-				console.log('');
-				log('모든 Migration이 이미 되돌려졌거나 실행된 적이 없습니다.', colors.gray);
-				log('pnpm migration:status 명령어로 상태를 확인하세요.', colors.gray);
+			if (
+				err.message.includes("No migrations") ||
+				err.message.includes("not found")
+			) {
+				warning("되돌릴 Migration이 없습니다.");
+				console.log("");
+				log(
+					"모든 Migration이 이미 되돌려졌거나 실행된 적이 없습니다.",
+					colors.gray,
+				);
+				log("pnpm migration:status 명령어로 상태를 확인하세요.", colors.gray);
 			} else {
 				console.error(err);
 
-				log('');
-				warning('Migration 되돌리기 중 오류가 발생했습니다.');
-				log('트랜잭션이 자동으로 롤백됩니다.', colors.gray);
-				log('');
-				info('문제 해결 방법:');
-				log('  1. Migration 파일 검토', colors.gray);
-				log('  2. 데이터베이스 상태 확인', colors.gray);
-				log('  3. pnpm migration:status로 현재 상태 확인', colors.gray);
+				log("");
+				warning("Migration 되돌리기 중 오류가 발생했습니다.");
+				log("트랜잭션이 자동으로 롤백됩니다.", colors.gray);
+				log("");
+				info("문제 해결 방법:");
+				log("  1. Migration 파일 검토", colors.gray);
+				log("  2. 데이터베이스 상태 확인", colors.gray);
+				log("  3. pnpm migration:status로 현재 상태 확인", colors.gray);
 			}
 		} else {
 			console.error(err);

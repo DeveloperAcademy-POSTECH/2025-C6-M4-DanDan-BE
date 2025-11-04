@@ -19,6 +19,7 @@ import { TeamRepository } from "./repository/team.repository";
 import { UserPeriodStatusRepository } from "./repository/user-period-status.repository";
 import { ZoneConquestStatusRepository } from "./repository/zone-conquest-status.repository";
 import { ZoneTeamScoreRepository } from "./repository/zone-team-score.repository";
+import { ConquestScheduler } from "./scheduler/conquest.scheduler";
 import { ConquestService } from "./service/conquest.service";
 import { RedisCacheService } from "./service/redis-cache.service";
 
@@ -42,6 +43,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 		ConquestService,
 		RedisCacheService,
 		ConquestEventListener,
+		ConquestScheduler, // Cron Jobs
 		ConquestPeriodRepository,
 		TeamRepository,
 		UserPeriodStatusRepository,

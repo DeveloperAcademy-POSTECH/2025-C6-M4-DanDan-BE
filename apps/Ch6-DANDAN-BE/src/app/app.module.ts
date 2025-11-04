@@ -41,6 +41,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { EventEmitterModule } from "@nestjs/event-emitter";
 import { JwtModule } from "@nestjs/jwt";
+import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
@@ -166,6 +167,8 @@ import { AppService } from "./app.service";
 			verboseMemoryLeak: false,
 			ignoreErrors: false,
 		}),
+		// Schedule Module (Cron Jobs)
+		ScheduleModule.forRoot(),
 
 		// Business Modules
 		StorageModule,

@@ -10,7 +10,7 @@ export class PaginationDto {
 		default: 1,
 	})
 	@IsOptional()
-	@Transform(({ value }) => parseInt(value))
+	@Transform(({ value }) => parseInt(value, 10))
 	@IsInt()
 	@Min(1)
 	page?: number = 1;
@@ -23,7 +23,7 @@ export class PaginationDto {
 		default: 20,
 	})
 	@IsOptional()
-	@Transform(({ value }) => parseInt(value))
+	@Transform(({ value }) => parseInt(value, 10))
 	@IsInt()
 	@Min(1)
 	@Max(100)
