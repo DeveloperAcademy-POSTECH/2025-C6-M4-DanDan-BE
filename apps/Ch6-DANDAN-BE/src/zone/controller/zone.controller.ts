@@ -20,7 +20,10 @@ export class ZoneController {
 		description:
 			"포항 철길숲의 전체 15개 구역 목록을 조회합니다 (인증 불필요).",
 	})
-	@ApiOkResponseData(ZoneResponseDto, "구역 목록 조회 성공 (15개 구역 반환)")
+	@ApiOkResponseData(
+		Array<ZoneResponseDto>,
+		"구역 목록 조회 성공 (15개 구역 반환)",
+	)
 	@ApiErrorResponseData(
 		500,
 		"서버 오류",

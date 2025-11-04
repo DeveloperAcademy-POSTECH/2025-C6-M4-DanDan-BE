@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { Repository } from "typeorm";
 import { Team } from "../entity/team.entity";
 
 /**
@@ -12,6 +12,12 @@ export class TeamRepository {
 		@InjectRepository(Team)
 		private readonly repo: Repository<Team>,
 	) {}
+
+	async findOneById(id: string): Promise<Team | null> {
+		return await this.repo.findOne({
+			where: { id },
+		});
+	}
 
 	/**
 	 * 팀 이름으로 조회
