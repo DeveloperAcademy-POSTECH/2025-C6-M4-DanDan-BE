@@ -15,6 +15,7 @@ COPY nx.json tsconfig.base.json ./
 
 # Copy source code
 COPY apps ./apps
+COPY scripts ./scripts
 
 # Install all dependencies (including devDependencies for ts-node, typescript)
 ENV CI=true

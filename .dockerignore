@@ -55,8 +55,8 @@ docker-compose*.yml
 .docker/
 .dockerignore
 
-# Scripts (배포 서버에서만 필요하므로 이미지 빌드 제외)
-scripts/
+# Scripts (migration image needs these files, so not excluded)
+# scripts/
 
 # Logs
 logs/
