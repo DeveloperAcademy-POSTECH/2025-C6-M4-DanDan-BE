@@ -19,7 +19,9 @@ import { DataSource } from "typeorm";
 // .env 파일 로드 (프로젝트 루트 기준)
 const envPath = join(
 	process.cwd(),
-	`.env.${process.env.NODE_ENV || "development"}`,
+	process.env.NODE_ENV === "production"
+		? ".env"
+		: `.env.${process.env.NODE_ENV || "development"}`,
 );
 config({ path: envPath });
 
