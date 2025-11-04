@@ -195,6 +195,20 @@ jobs:
 
           echo "✅ Deployment directory prepared at $DEPLOY_DIR"
 
+      - name: Start Infrastructure Services
+        run: |
+          echo "🚀 Starting infrastructure (PostgreSQL, Redis, SeaweedFS)..."
+          DEPLOY_USER="${{ vars.DEPLOY_USER || 'brandnew' }}"
+          PROJECT_NAME="${{ vars.PROJECT_NAME || 'PFW' }}"
+          DEPLOY_DIR="/home/${DEPLOY_USER}/deploy/${PROJECT_NAME}_Deployment"
+
+          cd "$DEPLOY_DIR"
+          export DEPLOY_DIR
+          ./scripts/start-infra.sh
+
+          echo "✅ Infrastructure services are ready"
+        timeout-minutes: 5
+
       - name: Build Migration Image
         run: |
           echo "🔨 Building migration image..."
@@ -219,7 +233,7 @@ jobs:
           # Run migrations inside Docker network (can access dandan-postgres)
           docker run --rm \
             --network dandan-network \
-            --env-file .env.production \
+            --env-file .env \
             dandan-migration:latest
 
           echo "✅ Migrations completed"
@@ -237,7 +251,7 @@ jobs:
           # Run seeders (idempotent - safe to run multiple times)
           docker run --rm \
             --network dandan-network \
-            --env-file .env.production \
+            --env-file .env \
             dandan-migration:latest \
             pnpm seed:prod || true
 

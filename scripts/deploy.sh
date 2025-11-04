@@ -41,28 +41,11 @@ if command -v flock >/dev/null 2>&1; then
   fi
 fi
 
-# 2) 네트워크 보장
+# 2) 네트워크 보장 (start-infra.sh가 이미 생성했지만 안전을 위해 재확인)
 if ! docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
   log "Create network ${NETWORK_NAME}"; docker network create ${NETWORK_NAME}; fi
 
-# 3) 인프라 기동 + 헬스
-SEAWEED_PROFILE_ARGS=""
-if grep -Eq '^SEAWEED_FS_ENABLE=(true|1)$' "$ENV_FILE" 2>/dev/null; then
-  SEAWEED_PROFILE_ARGS="--profile seaweed"
-fi
-log "Starting infra"; $DOCKER_CMD --env-file "$ENV_FILE" -f "$INFRA_COMPOSE" $SEAWEED_PROFILE_ARGS up -d
-# 모든 핵심 인프라 컨테이너가 healthy 상태가 될 때까지 대기
-required_ctns=(dandan-postgres dandan-redis)
-if grep -Eq '^SEAWEED_FS_ENABLE=(true|1)$' "$ENV_FILE" 2>/dev/null; then
-  required_ctns+=(dandan-seaweedfs)
-fi
-for c in "${required_ctns[@]}"; do
-  log "Waiting healthy: $c"
-  retry "docker inspect -f '{{.State.Health.Status}}' $c 2>/dev/null | grep -q '^healthy$'" 40 3 || { log "$c health failed"; exit 1; }
-done
-
-
-# 5) 현재 색상 → 다음 색상 결정
+# 3) 현재 색상 → 다음 색상 결정
 CURRENT="green"
 if [ -f "$STATE_FILE" ]; then
   CURRENT="$(tr -d '\r\n' < "$STATE_FILE" | tr 'A-Z' 'a-z')"
