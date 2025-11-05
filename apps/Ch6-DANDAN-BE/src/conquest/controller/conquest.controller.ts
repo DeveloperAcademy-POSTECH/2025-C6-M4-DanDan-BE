@@ -179,6 +179,7 @@ export class ConquestController {
 		return new ZoneDetailResponseDto(zoneDetail);
 	}
 
+	// todo: 점수가 같은 유저의 경우 랭킹을 보여주는 방식에 대해서 고민하기 (현재는 점수가 같은 사람들이 나열될 때, 나열순으로 랭킹이 다르게 나열됨)
 	@Get("rankings/team")
 	@Public()
 	@ApiOperation({

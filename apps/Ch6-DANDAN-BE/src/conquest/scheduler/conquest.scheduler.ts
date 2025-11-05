@@ -54,7 +54,7 @@ export class ConquestScheduler {
 			);
 
 			// 5. 모든 사용자에게 팀 재배정
-			// todo: 작업 중 기획이 바뀌어서 나중에 수정할 필요가 있음.
+			// todo: 작업 중 기획이 바뀌어서 나중에 수정할 필요가 있음. --> 현재 있는 팀에서 새 게임주기만 추가해주기
 			this.logger.log("Step 4: Reassigning teams to all users...");
 			await this.conquestService.reassignAllUsersToTeams(newPeriod.id);
 

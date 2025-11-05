@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Team } from "../entity/team.entity";
@@ -13,10 +13,14 @@ export class TeamRepository {
 		private readonly repo: Repository<Team>,
 	) {}
 
-	async findOneById(id: string): Promise<Team | null> {
-		return await this.repo.findOne({
+	async findOneById(id: string): Promise<Team> {
+		const team = await this.repo.findOne({
 			where: { id },
 		});
+		if (!team) {
+			throw new NotFoundException(`팀을 찾을 수 없습니다. (ID: ${id})`);
+		}
+		return team;
 	}
 
 	/**

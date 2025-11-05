@@ -1,5 +1,7 @@
 import { redisClientProvider } from "@config/redis.provider";
+import { IsTeamExistedGuard } from "@conquest/guard/is-team-existed.guard";
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from "@user/user.module";
 import { ZoneModule } from "@zone/zone.module";
@@ -51,6 +53,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 		ZoneConquestStatusRepository,
 		PeriodUserMapRepository,
 		RankSnapshotRepository,
+		IsTeamExistedGuard,
 	],
 	exports: [
 		ConquestService,
@@ -61,6 +64,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 		ZoneConquestStatusRepository,
 		PeriodUserMapRepository,
 		RankSnapshotRepository,
+		IsTeamExistedGuard,
 	],
 })
 export class ConquestModule {}

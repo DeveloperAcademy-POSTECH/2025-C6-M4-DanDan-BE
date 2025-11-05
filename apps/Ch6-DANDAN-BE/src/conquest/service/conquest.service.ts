@@ -70,6 +70,13 @@ export class ConquestService {
 	}
 
 	/**
+	 * 팀 존재 유무 확인
+	 */
+	async isTeamExist(teamId: string): Promise<boolean> {
+		return (await this.teamRepository.findOneById(teamId)) !== null;
+	}
+
+	/**
 	 * 사용자의 특정 기간 상태 조회 (팀 배정 정보 포함)
 	 */
 	async getUserPeriodStatus(
@@ -92,53 +99,19 @@ export class ConquestService {
 	}
 
 	/**
-	 * 신규 사용자에게 팀 배정 (인원 균형 유지)
+	 * 해당 게임주기에서 유저를 팀에 배정
 	 */
-	async assignTeamToNewUser(
+	async assignTeamToUserInPeriod(
 		userId: string,
+		teamId: string,
 		periodId: string,
 	): Promise<UserPeriodStatus> {
-		// 1. 모든 팀 조회
-		const teams = await this.teamRepository.findAllTeams();
-
-		if (teams.length === 0) {
-			throw new NotFoundException("배정 가능한 팀이 없습니다.");
-		}
-
-		// 2. 각 팀의 현재 인원 수 조회
-		const teamCounts =
-			await this.userPeriodStatusRepository.getTeamMemberCounts(periodId);
-
-		// 3. Map으로 변환 (팀별 인원수)
-		const countMap = new Map<string, number>();
-		for (const tc of teamCounts) {
-			countMap.set(tc.teamId, Number(tc.count));
-		}
-
-		// 4. 모든 팀에 인원수 초기화 (없으면 0)
-		for (const team of teams) {
-			if (!countMap.has(team.id)) {
-				countMap.set(team.id, 0);
-			}
-		}
-
-		// 5. 가장 인원 적은 팀 찾기
-		let minTeamId = teams[0].id;
-		let minCount = countMap.get(minTeamId) || 0;
-
-		for (const team of teams) {
-			const count = countMap.get(team.id) || 0;
-			if (count < minCount) {
-				minCount = count;
-				minTeamId = team.id;
-			}
-		}
-
-		// 6. UserPeriodStatus 생성
+		// note: 보수적인 코드임. 컨트롤러 단에서 확인하는 로직을 무조건 거쳐야 안전함.
+		// const team = await this.teamRepository.findOneById(teamId);
 		return await this.userPeriodStatusRepository.create({
 			userId,
 			periodId,
-			teamId: minTeamId,
+			teamId,
 			totalScore: 0,
 		});
 	}
@@ -289,9 +262,6 @@ export class ConquestService {
 
 		// 2. Team 정보 조회
 		const team = await this.teamRepository.findOneById(teamId);
-		if (!team) {
-			throw new NotFoundException("팀을 찾을 수 없습니다.");
-		}
 
 		// 3. 팀 랭킹 조회
 		const userStatuses = await this.userPeriodStatusRepository.findTeamRanking(
@@ -563,9 +533,6 @@ export class ConquestService {
 
 		// 2. Team 정보 조회
 		const team = await this.teamRepository.findOneById(teamId);
-		if (!team) {
-			throw new NotFoundException("팀을 찾을 수 없습니다.");
-		}
 
 		// 3. 팀 멤버 목록 및 점수 조회
 		const teamMembers = await this.userPeriodStatusRepository.findTeamRanking(
@@ -833,46 +800,6 @@ export class ConquestService {
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 	/**
-	 * 다음 월요일 날짜 계산
-	 * @param from 기준 날짜 (기본값: 현재)
-	 * @returns 다음 월요일 00:00:00
-	 */
-	private getNextMonday(from: Date = new Date()): Date {
-		const date = new Date(from);
-		const dayOfWeek = date.getDay(); // 0 (일요일) ~ 6 (토요일)
-
-		// 월요일까지 남은 일수 계산
-		// 월요일(1)인 경우: 7일 후
-		// 화요일(2)인 경우: 6일 후
-		// 일요일(0)인 경우: 1일 후
-		const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
-
-		date.setDate(date.getDate() + daysUntilMonday);
-		date.setHours(0, 0, 0, 0);
-
-		return date;
-	}
-
-	/**
-	 * Fisher-Yates Shuffle 알고리즘
-	 * - 배열을 무작위로 섞음 (공정한 분배)
-	 */
-	private shuffleArray<T>(array: T[]): T[] {
-		const shuffled = [...array];
-
-		for (let i = shuffled.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
-			[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-		}
-
-		return shuffled;
-	}
-
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-	// Aggregation Sync Methods (Phase 3.4)
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-	/**
 	 * ZoneConquestStatus 동기화 (zone_team_score 기반)
 	 * - zone_team_score의 최고 점수 팀을 기준으로 leadingTeamId 업데이트
 	 * - 동점인 경우 null로 설정
@@ -923,5 +850,45 @@ export class ConquestService {
 
 		// TODO: Phase 4 - score_acquisition에서 zone_team_score 재계산 (선택적)
 		// await this.syncZoneTeamScoresFromScoreAcquisition(periodId);
+	}
+
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Aggregation Sync Methods (Phase 3.4)
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+	/**
+	 * 다음 월요일 날짜 계산
+	 * @param from 기준 날짜 (기본값: 현재)
+	 * @returns 다음 월요일 00:00:00
+	 */
+	private getNextMonday(from: Date = new Date()): Date {
+		const date = new Date(from);
+		const dayOfWeek = date.getDay(); // 0 (일요일) ~ 6 (토요일)
+
+		// 월요일까지 남은 일수 계산
+		// 월요일(1)인 경우: 7일 후
+		// 화요일(2)인 경우: 6일 후
+		// 일요일(0)인 경우: 1일 후
+		const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+
+		date.setDate(date.getDate() + daysUntilMonday);
+		date.setHours(0, 0, 0, 0);
+
+		return date;
+	}
+
+	/**
+	 * Fisher-Yates Shuffle 알고리즘
+	 * - 배열을 무작위로 섞음 (공정한 분배)
+	 */
+	private shuffleArray<T>(array: T[]): T[] {
+		const shuffled = [...array];
+
+		for (let i = shuffled.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+		}
+
+		return shuffled;
 	}
 }

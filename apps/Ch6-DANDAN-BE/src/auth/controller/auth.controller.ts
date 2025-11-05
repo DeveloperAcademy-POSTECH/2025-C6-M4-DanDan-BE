@@ -9,11 +9,15 @@ import {
 } from "@common/decorator/swagger-response.decorator";
 import { UserResponseDto } from "@common/dto/user-response.dto";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
+import { IsTeamExistedGuard } from "@conquest/guard/is-team-existed.guard";
+import { ConquestService } from "@conquest/service/conquest.service";
 import {
+	BadRequestException,
 	Body,
 	Controller,
 	Post,
 	UploadedFile,
+	UseGuards,
 	UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -30,19 +34,20 @@ import { AuthService } from "../service/auth.service";
 @Controller("auth")
 export class AuthController {
 	constructor(
+		private readonly conquestService: ConquestService,
 		private readonly authService: AuthService,
 		private readonly storageUploadService: StorageService,
 	) {}
 
 	@Public()
 	@Post("guest/register")
+	@ApiConsumes("multipart/form-data")
+	@UseInterceptors(FileInterceptor("file"))
 	@ApiOperation({
 		summary: "게스트 회원 등록 및 프로필 사진 업로드",
 		description:
 			"게스트 사용자를 등록하고 프로필 이미지를 업로드한 후 Access/Refresh 토큰을 발급합니다.",
 	})
-	@ApiConsumes("multipart/form-data")
-	@UseInterceptors(FileInterceptor("file"))
 	@ApiBody({
 		description: "게스트 회원가입 정보 및 프로필 이미지",
 		schema: {
@@ -59,6 +64,11 @@ export class AuthController {
 					example: "산책러",
 					minLength: 2,
 					maxLength: 50,
+				},
+				teamId: {
+					type: "string",
+					description: "사용자 팀 id",
+					example: "123e4567-e89b-12d3-a456-426614174000",
 				},
 			},
 			required: ["name"],
@@ -77,6 +87,7 @@ export class AuthController {
 		"INTERNAL_SERVER_ERROR",
 		"회원 등록 중 오류가 발생했습니다.",
 	)
+	// todo: 팀을 선택하면서 게스트 로그인하는 형식으로 바뀌었음 -> 팀 id도 같이 받아야함. / 팀 배정 로직이 필요 x (관련 스케줄러도 필요 없음)
 	async registerGuest(
 		@Body() dto: GuestRegisterDto,
 		@UploadedFile(profileFilePipe)
@@ -87,7 +98,12 @@ export class AuthController {
 			profileData?: { profileUrl: string; profileImageKey: string };
 		} = { name: dto.name };
 
+		if (!(await this.conquestService.isTeamExist(dto.teamId))) {
+			throw new BadRequestException("존재하지 않는 팀입니다.");
+		}
+
 		// 1. 프로필 이미지를 SeaweedFS의 profiles 폴더에 업로드
+		// note: 확정적으로 유저가 생성된 후에 등록하기를 원하면 순서를 바꿔야함.
 		let uploadResult: UploadResult | undefined;
 		if (file) {
 			uploadResult = await this.storageUploadService.uploadFile(
@@ -106,6 +122,19 @@ export class AuthController {
 		// 2. 게스트 사용자 등록 (업로드된 프로필 URL 포함)
 		const { user, accessToken, refreshToken } =
 			await this.authService.registerGuest(input);
+
+		// 현재 Period 조회 및 팀 배정
+		try {
+			const currentPeriod = await this.conquestService.getCurrentPeriod();
+			await this.conquestService.assignTeamToUserInPeriod(
+				user.id,
+				currentPeriod.id,
+				dto.teamId,
+			);
+		} catch (error) {
+			// Period가 없거나 팀 배정 실패해도 회원가입은 진행
+			console.warn("팀 배정 실패 (Period 없거나 팀 없음):", error.message);
+		}
 
 		return new guestRegisterResponseDto({
 			accessToken,
