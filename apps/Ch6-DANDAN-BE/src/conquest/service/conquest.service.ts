@@ -403,7 +403,7 @@ export class ConquestService {
 	}
 
 	/**
-	 * 전체 랭킹 조회 (상위 100명) - 페이지네이션 지원
+	 * 전체 랭킹 조회 - 페이지네이션 지원
 	 * - Redis 캐싱 적용 (TTL: 5분, 페이지별로 캐시)
 	 */
 	async getOverallRanking(
@@ -477,17 +477,24 @@ export class ConquestService {
 	 * 팀 간 랭킹 조회 (점령 구역 수 기준)
 	 * - 각 구역의 선두 팀을 기준으로 팀별 점령 구역 수 집계
 	 * - 점령 구역 수 내림차순 정렬
+	 * - Redis 캐싱 적용 (TTL: 5분)
 	 */
-	// question: 이 부분을 최적화할 수 있을까?
 	async getTeamsRanking(periodId: string): Promise<TeamsRankingDto[]> {
-		// 1. 모든 팀 조회
+		// 1. 캐시 조회
+		const cached =
+			await this.cacheService.getTeamsRanking<TeamsRankingDto[]>(periodId);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. 모든 팀 조회
 		const allTeams = await this.teamRepository.findAllTeams();
 
-		// 2. 현재 기간의 모든 구역 정복 상태 조회 (leadingTeam relation 포함)
+		// 3. 현재 기간의 모든 구역 정복 상태 조회 (leadingTeam relation 포함)
 		const zoneStatuses =
 			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
 
-		// 3. 팀별 점령 구역 수 집계
+		// 4. 팀별 점령 구역 수 집계
 		const teamConquestCount = new Map<
 			string,
 			{
@@ -518,12 +525,12 @@ export class ConquestService {
 			}
 		}
 
-		// 4. 내림차순 정렬 및 rank 부여
+		// 5. 내림차순 정렬 및 rank 부여
 		const sortedTeams = Array.from(teamConquestCount.values()).sort(
 			(a, b) => b.conqueredZones - a.conqueredZones,
 		);
 
-		// 5. TeamsRankingDto 배열 생성 (rank 부여)
+		// 6. TeamsRankingDto 배열 생성 (rank 부여)
 		const rankings: TeamsRankingDto[] = sortedTeams.map((team, index) => ({
 			teamId: team.teamId,
 			teamName: team.teamName,
@@ -531,6 +538,9 @@ export class ConquestService {
 			conqueredZones: team.conqueredZones,
 			rank: index + 1,
 		}));
+
+		// 7. 캐시 저장 (5분)
+		await this.cacheService.setTeamsRanking(periodId, rankings);
 
 		return rankings;
 	}

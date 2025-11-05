@@ -19,13 +19,13 @@ export class ConquestScheduler {
 	) {}
 
 	/**
-	 * 매주 월요일 05:00 - 정복전 기간 전환
+	 * 매주 월요일 00:00 - 정복전 기간 전환
 	 * - 이전 기간 종료 및 승자 결정
 	 * - 랭킹 스냅샷 생성
 	 * - 새 기간 시작
 	 * - 이전 주기의 팀 배정 유지
 	 */
-	@Cron("0 5 * * 1", {
+	@Cron("0 0 * * 1", {
 		name: "period-transition",
 		timeZone: "Asia/Seoul",
 	})
@@ -125,11 +125,9 @@ export class ConquestScheduler {
 			// 2. 모든 팀 조회
 			const teams = await this.conquestService.getAllTeams();
 
-			// 3. 각 팀의 랭킹 캐시 워밍업
+			// 3. 각 팀의 통계 캐시 워밍업
 			const warmupPromises: Promise<any>[] = teams.map(async (team) => {
 				try {
-					// 팀 랭킹 조회 (캐시 저장됨)
-					await this.conquestService.getTeamRanking(currentPeriod.id, team.id);
 					// 팀 통계 조회 (캐시 저장됨)
 					await this.conquestService.getTeamStats(currentPeriod.id, team.id);
 				} catch (error) {
@@ -144,16 +142,21 @@ export class ConquestScheduler {
 				this.conquestService.getOverallRanking(currentPeriod.id, 1, 40),
 			);
 
-			// 5. 구역 상태 캐시 워밍업
+			// 5. 팀 간 랭킹 캐시 워밍업 (점령 구역 수 기준)
+			warmupPromises.push(
+				this.conquestService.getTeamsRanking(currentPeriod.id),
+			);
+
+			// 6. 구역 상태 캐시 워밍업
 			warmupPromises.push(
 				this.conquestService.getZonesConquestStatus(currentPeriod.id),
 			);
 
-			// 6. 모든 워밍업 작업 실행 (병렬)
+			// 7. 모든 워밍업 작업 실행 (병렬)
 			await Promise.allSettled(warmupPromises);
 
 			this.logger.debug(
-				`Cache warmup completed for ${teams.length} teams + overall ranking + zone status`,
+				`Cache warmup completed for ${teams.length} teams + overall ranking + teams ranking + zone status`,
 			);
 		} catch (error) {
 			this.logger.error(`Cache warmup failed: ${error.message}`, error.stack);
@@ -173,6 +176,7 @@ export class ConquestScheduler {
 		this.logger.debug("=== Daily Cleanup Started ===");
 		try {
 			// TODO: Phase 4 - daily_zone_check 테이블 구현 후 정리 로직 추가
+			// NOTE: 이건 데이터 분석을 위해서 따로 데이터로 백업해도 괜찮을듯
 			// 예: await this.dailyZoneCheckService.deleteOldRecords(yesterday);
 
 			// TODO: Phase 4 - Redis 캐시 정리 (필요 시)

@@ -8,6 +8,7 @@ import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 export type TtlType =
 	| "ranking"
 	| "team-ranking"
+	| "teams-ranking"
 	| "overall-ranking"
 	| "my-rank"
 	| "team-stats"
@@ -151,6 +152,30 @@ export class RedisCacheService {
 		await this.set("team-ranking", data, periodId, teamId);
 	}
 
+	/**
+	 * 팀 간 랭킹 캐시 조회 (점령 구역 수 기준)
+	 */
+	async getTeamsRanking<T>(periodId: string): Promise<T | null> {
+		return await this.get<T>("teams-ranking", periodId);
+	}
+
+	/**
+	 * 팀 간 랭킹 캐시 저장
+	 */
+	async setTeamsRanking<T>(periodId: string, data: T): Promise<void> {
+		await this.set("teams-ranking", data, periodId);
+	}
+
+	/**
+	 * 팀 간 랭킹 캐시 무효화
+	 */
+	async invalidateTeamsRanking(periodId: string): Promise<void> {
+		await this.del("teams-ranking", periodId);
+		this.logger.debug(
+			`Invalidated teams ranking cache for period: ${periodId}`,
+		);
+	}
+
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 	// Domain-Specific Cache Operations
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -239,6 +264,7 @@ export class RedisCacheService {
 	async invalidateRankings(periodId: string): Promise<void> {
 		await Promise.all([
 			this.del("overall-ranking", periodId),
+			this.del("teams-ranking", periodId),
 			this.deletePattern("team-ranking", periodId),
 			this.deletePattern("my-rank", periodId),
 			this.deletePattern("team-stats", periodId),
@@ -305,6 +331,7 @@ export class RedisCacheService {
 		const ttlMap: Record<TtlType, number> = {
 			ranking: 300, // 5분
 			"team-ranking": 300, // 5분
+			"teams-ranking": 300, // 5분
 			"overall-ranking": 300, // 5분
 			"my-rank": 60, // 1분
 			"team-stats": 300, // 5분
