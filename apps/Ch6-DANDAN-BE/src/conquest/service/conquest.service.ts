@@ -1,3 +1,4 @@
+import { PaginationResponseDto } from "@common/dto";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
@@ -6,7 +7,6 @@ import {
 	CurrentPeriodInfoDto,
 	MyMapResponseDto,
 	MyRankResponseDto,
-	OverallRankingResponseDto,
 	PastPeriodDto,
 	RankingEntryDto,
 	TeamRankingResponseDto,
@@ -298,13 +298,15 @@ export class ConquestService {
 	}
 
 	/**
-	 * 내 팀 랭킹 조회 (로그인한 유저의 팀 자동 감지)
-	 * - Redis 캐싱 적용 (TTL: 5분)
+	 * 내 팀 랭킹 조회 (로그인한 유저의 팀 자동 감지) - 페이지네이션 지원
+	 * - Redis 캐싱 적용 (TTL: 5분, 페이지별로 캐시)
 	 */
 	async getMyTeamRanking(
 		userId: string,
 		periodId?: string,
-	): Promise<TeamRankingResponseDto> {
+		page = 1,
+		limit = 40,
+	): Promise<PaginationResponseDto<RankingEntryDto>> {
 		// 1. Period 조회 (periodId 생략 시 현재 활성 기간)
 		let period: ConquestPeriod;
 		if (periodId) {
@@ -331,50 +333,141 @@ export class ConquestService {
 			);
 		}
 
-		// 3. 기존 getTeamRanking 재사용
-		return await this.getTeamRanking(period.id, userStatus.teamId);
-	}
+		const teamId = userStatus.teamId;
 
-	/**
-	 * 전체 랭킹 조회 (상위 100명)
-	 * - Redis 캐싱 적용 (TTL: 5분)
-	 */
-	async getOverallRanking(
-		periodId: string,
-	): Promise<OverallRankingResponseDto> {
-		// 1. 캐시 조회
-		const cached =
-			await this.cacheService.getOverallRanking<OverallRankingResponseDto>(
-				periodId,
-			);
+		// 3. 캐시 조회 (페이지별로 캐시)
+		const cached = await this.cacheService.get<
+			PaginationResponseDto<RankingEntryDto>
+		>("team-ranking", period.id, teamId, `page:${page}`, `limit:${limit}`);
 		if (cached) {
 			return cached;
 		}
 
-		// 2. 전체 랭킹 조회
-		const userStatuses =
-			await this.userPeriodStatusRepository.findOverallRanking(periodId, 100);
+		// 4. Offset 계산
+		const offset = (page - 1) * limit;
 
-		// 3. RankingEntryDto 변환 (rank 순차 부여)
+		// 5. 팀 랭킹 조회 (페이지네이션)
+		const userStatuses = await this.userPeriodStatusRepository.findTeamRanking(
+			period.id,
+			teamId,
+			limit,
+			offset,
+		);
+
+		// 6. 전체 팀원 수 조회
+		const total = await this.userPeriodStatusRepository.countByTeam(
+			period.id,
+			teamId,
+		);
+
+		// 7. RankingEntryDto 변환 (실제 순위는 offset 기준)
 		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
 			userId: status.userId,
 			userName: status.user?.name || "",
 			profileUrl: status.user?.profileUrl || null,
 			totalScore: status.totalScore,
-			rank: index + 1,
+			rank: offset + index + 1,
 			teamId: status.teamId,
 			teamName: status.team?.teamName || "",
 			teamColor: status.team?.teamColor || "",
 		}));
 
-		// 4. 응답 DTO 생성
-		const result = new OverallRankingResponseDto({
-			periodId,
-			rankings,
-		});
+		// 8. 페이지네이션 메타데이터 계산
+		const totalPages = Math.ceil(total / limit);
+		const hasNext = page < totalPages;
+		const hasPrev = page > 1;
 
-		// 5. 캐시 저장
-		await this.cacheService.setOverallRanking(periodId, result);
+		// 9. 응답 DTO 생성
+		const result: PaginationResponseDto<RankingEntryDto> = {
+			data: rankings,
+			total,
+			page,
+			limit,
+			totalPages,
+			hasNext,
+			hasPrev,
+		};
+
+		// 10. 캐시 저장 (5분)
+		await this.cacheService.set(
+			"team-ranking",
+			result,
+			period.id,
+			teamId,
+			`page:${page}`,
+			`limit:${limit}`,
+		);
+
+		return result;
+	}
+
+	/**
+	 * 전체 랭킹 조회 (상위 100명) - 페이지네이션 지원
+	 * - Redis 캐싱 적용 (TTL: 5분, 페이지별로 캐시)
+	 */
+	async getOverallRanking(
+		periodId: string,
+		page = 1,
+		limit = 40,
+	): Promise<PaginationResponseDto<RankingEntryDto>> {
+		// 1. 캐시 조회 (페이지별로 캐시)
+		const cached = await this.cacheService.get<
+			PaginationResponseDto<RankingEntryDto>
+		>("overall-ranking", periodId, `page:${page}`, `limit:${limit}`);
+		if (cached) {
+			return cached;
+		}
+
+		// 2. Offset 계산
+		const offset = (page - 1) * limit;
+
+		// 3. 전체 랭킹 조회 (페이지네이션)
+		const userStatuses =
+			await this.userPeriodStatusRepository.findOverallRanking(
+				periodId,
+				limit,
+				offset,
+			);
+
+		// 4. 전체 사용자 수 조회
+		const total = await this.userPeriodStatusRepository.countByPeriod(periodId);
+
+		// 5. RankingEntryDto 변환 (실제 순위는 offset 기준)
+		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
+			userId: status.userId,
+			userName: status.user?.name || "",
+			profileUrl: status.user?.profileUrl || null,
+			totalScore: status.totalScore,
+			rank: offset + index + 1,
+			teamId: status.teamId,
+			teamName: status.team?.teamName || "",
+			teamColor: status.team?.teamColor || "",
+		}));
+
+		// 6. 페이지네이션 메타데이터 계산
+		const totalPages = Math.ceil(total / limit);
+		const hasNext = page < totalPages;
+		const hasPrev = page > 1;
+
+		// 7. 응답 DTO 생성
+		const result: PaginationResponseDto<RankingEntryDto> = {
+			data: rankings,
+			total,
+			page,
+			limit,
+			totalPages,
+			hasNext,
+			hasPrev,
+		};
+
+		// 8. 캐시 저장 (5분)
+		await this.cacheService.set(
+			"overall-ranking",
+			result,
+			periodId,
+			`page:${page}`,
+			`limit:${limit}`,
+		);
 
 		return result;
 	}

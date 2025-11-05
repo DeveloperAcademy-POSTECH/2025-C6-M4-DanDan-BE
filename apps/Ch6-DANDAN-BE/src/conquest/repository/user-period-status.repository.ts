@@ -34,6 +34,7 @@ export class UserPeriodStatusRepository {
 		periodId: string,
 		teamId: string,
 		limit = 100,
+		offset = 0,
 	): Promise<UserPeriodStatus[]> {
 		return await this.repo.find({
 			where: { periodId, teamId },
@@ -44,6 +45,16 @@ export class UserPeriodStatusRepository {
 				createdAt: "ASC",
 			},
 			take: limit,
+			skip: offset,
+		});
+	}
+
+	/**
+	 * 팀 내 총 사용자 수 조회
+	 */
+	async countByTeam(periodId: string, teamId: string): Promise<number> {
+		return await this.repo.count({
+			where: { periodId, teamId },
 		});
 	}
 
@@ -54,6 +65,7 @@ export class UserPeriodStatusRepository {
 	async findOverallRanking(
 		periodId: string,
 		limit = 100,
+		offset = 0,
 	): Promise<UserPeriodStatus[]> {
 		return await this.repo.find({
 			where: { periodId },
@@ -64,6 +76,16 @@ export class UserPeriodStatusRepository {
 				createdAt: "ASC",
 			},
 			take: limit,
+			skip: offset,
+		});
+	}
+
+	/**
+	 * 기간별 총 사용자 수 조회
+	 */
+	async countByPeriod(periodId: string): Promise<number> {
+		return await this.repo.count({
+			where: { periodId },
 		});
 	}
 

@@ -17,17 +17,17 @@ export class PaginationDto {
 
 	@ApiPropertyOptional({
 		description: "페이지당 항목 수",
-		example: 20,
+		example: 40,
 		minimum: 1,
 		maximum: 100,
-		default: 20,
+		default: 40,
 	})
 	@IsOptional()
 	@Transform(({ value }) => parseInt(value, 10))
 	@IsInt()
 	@Min(1)
 	@Max(100)
-	limit?: number = 20;
+	limit?: number = 40;
 }
 
 export class PaginationResponseDto<T> {

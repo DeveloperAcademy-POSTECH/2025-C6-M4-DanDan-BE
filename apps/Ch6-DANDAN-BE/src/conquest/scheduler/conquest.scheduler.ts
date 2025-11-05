@@ -139,9 +139,9 @@ export class ConquestScheduler {
 				}
 			});
 
-			// 4. 전체 랭킹 캐시 워밍업
+			// 4. 전체 랭킹 캐시 워밍업 (첫 페이지만 캐싱)
 			warmupPromises.push(
-				this.conquestService.getOverallRanking(currentPeriod.id),
+				this.conquestService.getOverallRanking(currentPeriod.id, 1, 40),
 			);
 
 			// 5. 구역 상태 캐시 워밍업

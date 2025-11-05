@@ -1,12 +1,15 @@
 import {
 	ApiErrorResponseData,
 	ApiOkResponseData,
+	ApiOkResponsePaginated,
 	CurrentUser,
 	Public,
 } from "@common/decorator";
+import { PaginationResponseDto } from "@common/dto";
 import {
 	BadRequestException,
 	Controller,
+	DefaultValuePipe,
 	Get,
 	NotFoundException,
 	Param,
@@ -18,9 +21,7 @@ import {
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
-	ApiResponse,
 	ApiTags,
-	getSchemaPath,
 } from "@nestjs/swagger";
 import {
 	ConquestHistoryResponseDto,
@@ -28,6 +29,7 @@ import {
 	MyMapResponseDto,
 	MyRankResponseDto,
 	OverallRankingResponseDto,
+	RankingEntryDto,
 	TeamDto,
 	TeamRankingResponseDto,
 	TeamResponseDto,
@@ -190,6 +192,7 @@ export class ConquestController {
      - type=overall: 전체 랭킹 조회 (모든 팀 통합)
      - periodId 생략 시 현재 활성 기간 기준
      - 랭킹 정렬: totalScore 높은 순 → 동점 시 firstAcquiredAt 빠른 순
+     - 페이지네이션: 기본 40명/페이지, 최대 100명/페이지
     `,
 	})
 	@ApiQuery({
@@ -203,16 +206,21 @@ export class ConquestController {
 		required: false,
 		description: "정복전 기간 ID (미제공 시 현재 기간)",
 	})
-	@ApiResponse({
-		status: 200,
-		description: "랭킹 조회 성공",
-		schema: {
-			oneOf: [
-				{ $ref: getSchemaPath(TeamRankingResponseDto) },
-				{ $ref: getSchemaPath(OverallRankingResponseDto) },
-			],
-		},
+	@ApiQuery({
+		name: "page",
+		required: false,
+		type: Number,
+		description: "페이지 번호 (기본값: 1)",
+		example: 1,
 	})
+	@ApiQuery({
+		name: "limit",
+		required: false,
+		type: Number,
+		description: "페이지당 항목 수 (기본값: 40, 최대: 100)",
+		example: 40,
+	})
+	@ApiOkResponsePaginated(RankingEntryDto, "랭킹 조회 성공")
 	@ApiErrorResponseData(
 		400,
 		"잘못된 type 파라미터",
@@ -229,7 +237,9 @@ export class ConquestController {
 		@CurrentUser() user: { id: string },
 		@Query("type") type: string,
 		@Query("periodId") periodId?: string,
-	): Promise<TeamRankingResponseDto | OverallRankingResponseDto> {
+		@Query("page", new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
+		@Query("limit", new DefaultValuePipe(40), ParseIntPipe) limit: number = 40,
+	): Promise<PaginationResponseDto<RankingEntryDto>> {
 		// 1. type 파라미터 검증
 		if (type !== "team" && type !== "overall") {
 			throw new BadRequestException(
@@ -247,10 +257,16 @@ export class ConquestController {
 			return await this.conquestService.getMyTeamRanking(
 				user.id,
 				targetPeriodId,
+				page,
+				limit,
 			);
 		}
 		// type === "overall"
-		return await this.conquestService.getOverallRanking(targetPeriodId);
+		return await this.conquestService.getOverallRanking(
+			targetPeriodId,
+			page,
+			limit,
+		);
 	}
 
 	// todo: 점수가 같은 유저의 경우 랭킹을 보여주는 방식에 대해서 고민하기 (현재는 점수가 같은 사람들이 나열될 때, 나열순으로 랭킹이 다르게 나열됨)
@@ -307,7 +323,18 @@ export class ConquestController {
 		const targetPeriodId =
 			periodId || (await this.conquestService.getCurrentPeriod()).id;
 
-		return await this.conquestService.getOverallRanking(targetPeriodId);
+		// 페이지네이션된 서비스 호출 (첫 페이지 100개)
+		const paginatedResult = await this.conquestService.getOverallRanking(
+			targetPeriodId,
+			1,
+			100,
+		);
+
+		// 이전 API 형식으로 변환
+		return new OverallRankingResponseDto({
+			periodId: targetPeriodId,
+			rankings: paginatedResult.data,
+		});
 	}
 
 	@Get("rankings/my-rank")
