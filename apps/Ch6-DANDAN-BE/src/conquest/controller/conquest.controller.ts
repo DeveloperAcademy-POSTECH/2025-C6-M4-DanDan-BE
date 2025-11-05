@@ -270,7 +270,6 @@ export class ConquestController {
 		);
 	}
 
-	// todo: 점수가 같은 유저의 경우 랭킹을 보여주는 방식에 대해서 고민하기 (현재는 점수가 같은 사람들이 나열될 때, 나열순으로 랭킹이 다르게 나열됨)
 	@Get("rankings/team")
 	@Public()
 	@ApiOperation({
@@ -362,7 +361,14 @@ export class ConquestController {
 		// 이전 API 형식으로 변환
 		return new OverallRankingResponseDto({
 			periodId: targetPeriodId,
-			rankings: paginatedResult.data,
+			rankings: paginatedResult.data.map((val) => ({
+				id: val.userId,
+				ranking: val.rank,
+				userName: val.userName,
+				userWeekScore: val.totalScore,
+				userTeam: val.teamName,
+				backgroundColor: val.teamColor,
+			})),
 		});
 	}
 
