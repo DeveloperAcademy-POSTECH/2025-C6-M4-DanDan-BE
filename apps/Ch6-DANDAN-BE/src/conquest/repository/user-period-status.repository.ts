@@ -28,6 +28,7 @@ export class UserPeriodStatusRepository {
 
 	/**
 	 * 기간과 팀으로 팀 내 랭킹 조회
+	 * - 같은 점수일 때 먼저 취득한 사람이 높은 순위
 	 */
 	async findTeamRanking(
 		periodId: string,
@@ -36,14 +37,19 @@ export class UserPeriodStatusRepository {
 	): Promise<UserPeriodStatus[]> {
 		return await this.repo.find({
 			where: { periodId, teamId },
-			relations: ["user"],
-			order: { totalScore: "DESC" },
+			relations: ["user", "team"],
+			order: {
+				totalScore: "DESC",
+				firstAcquiredAt: "ASC",
+				createdAt: "ASC",
+			},
 			take: limit,
 		});
 	}
 
 	/**
 	 * 기간별 전체 랭킹 조회
+	 * - 같은 점수일 때 먼저 취득한 사람이 높은 순위
 	 */
 	async findOverallRanking(
 		periodId: string,
@@ -52,7 +58,11 @@ export class UserPeriodStatusRepository {
 		return await this.repo.find({
 			where: { periodId },
 			relations: ["user", "team"],
-			order: { totalScore: "DESC" },
+			order: {
+				totalScore: "DESC",
+				firstAcquiredAt: "ASC",
+				createdAt: "ASC",
+			},
 			take: limit,
 		});
 	}

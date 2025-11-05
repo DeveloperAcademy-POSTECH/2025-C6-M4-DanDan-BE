@@ -68,6 +68,18 @@ export class UserPeriodStatus extends Base {
 	totalScore: number;
 
 	@ApiProperty({
+		description: "최초 점수 획득 시간 (같은 점수일 때 순위 결정 기준)",
+		example: "2025-01-15T10:30:00.000Z",
+		required: false,
+	})
+	@Column({
+		type: "timestamptz",
+		nullable: true,
+		comment: "최초 점수 획득 시간",
+	})
+	firstAcquiredAt?: Date | null;
+
+	@ApiProperty({
 		description: "팀 내 순위 (집계 후 업데이트)",
 		example: 5,
 		required: false,

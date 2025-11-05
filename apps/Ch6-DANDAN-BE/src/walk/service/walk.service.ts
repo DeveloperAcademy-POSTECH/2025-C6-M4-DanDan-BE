@@ -1,4 +1,3 @@
-import { TeamRepository } from "@conquest/repository/team.repository";
 import { UserPeriodStatusRepository } from "@conquest/repository/user-period-status.repository";
 import { ZoneTeamScoreRepository } from "@conquest/repository/zone-team-score.repository";
 import { ConquestService } from "@conquest/service/conquest.service";
@@ -8,7 +7,6 @@ import {
 	NotFoundException,
 } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
 import { DataSource } from "typeorm";
 import {
@@ -194,12 +192,17 @@ export class WalkService {
 		}
 
 		// 3. UserPeriodStatus 조회 (팀 정보)
-		// note: 이 즈음에서 UserPeriodStatus 이 정보가 없을 수가 있나?
 		const userPeriodStatus =
 			await this.userPeriodStatusRepository.findByUserAndPeriod(
 				userId,
 				walkCompletion.periodId,
 			);
+
+		if (!userPeriodStatus) {
+			throw new NotFoundException(
+				"현재 기간에 팀 배정 정보가 없습니다. 관리자에게 문의해주세요.",
+			);
+		}
 
 		const points = 1;
 
@@ -221,6 +224,16 @@ export class WalkService {
 				"totalScore",
 				points,
 			);
+
+			// 4-2-1. UserPeriodStatus.firstAcquiredAt 업데이트 (최초 1회만)
+			// 같은 점수일 때 먼저 취득한 사람이 높은 순위
+			if (userPeriodStatus && !userPeriodStatus.firstAcquiredAt) {
+				await manager.update(
+					"UserPeriodStatus",
+					{ userId, periodId: walkCompletion.periodId },
+					{ firstAcquiredAt: new Date() },
+				);
+			}
 
 			// 4-3. User.totalScore 증가
 			await manager.increment("User", { id: userId }, "totalScore", points);

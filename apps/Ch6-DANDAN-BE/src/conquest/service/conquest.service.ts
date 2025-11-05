@@ -111,7 +111,7 @@ export class ConquestService {
 		return await this.userPeriodStatusRepository.create({
 			userId,
 			periodId,
-			teamId,
+			teamId: teamId,
 			totalScore: 0,
 		});
 	}
@@ -277,6 +277,9 @@ export class ConquestService {
 			profileUrl: status.user?.profileUrl || null,
 			totalScore: status.totalScore,
 			rank: index + 1,
+			teamId: status.teamId,
+			teamName: status.team?.teamName || "",
+			teamColor: status.team?.teamColor || "",
 		}));
 
 		// 5. 응답 DTO 생성
@@ -284,6 +287,7 @@ export class ConquestService {
 			periodId,
 			teamId,
 			teamName: team.teamName,
+			teamColor: team.teamColor,
 			rankings,
 		});
 
@@ -320,6 +324,9 @@ export class ConquestService {
 			profileUrl: status.user?.profileUrl || null,
 			totalScore: status.totalScore,
 			rank: index + 1,
+			teamId: status.teamId,
+			teamName: status.team?.teamName || "",
+			teamColor: status.team?.teamColor || "",
 		}));
 
 		// 4. 응답 DTO 생성
@@ -737,14 +744,12 @@ export class ConquestService {
 		endDate.setDate(endDate.getDate() + 7);
 
 		// 5. 새 기간 생성
-		const newPeriod = await this.conquestPeriodRepository.create({
+		return await this.conquestPeriodRepository.create({
 			weekIndex: nextWeekIndex,
 			startDate,
 			endDate,
 			status: "active" as any,
 		});
-
-		return newPeriod;
 	}
 
 	/**

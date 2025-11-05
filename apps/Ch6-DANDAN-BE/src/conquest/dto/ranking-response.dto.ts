@@ -35,6 +35,24 @@ export class RankingEntryDto {
 		example: 1,
 	})
 	rank!: number;
+
+	@ApiProperty({
+		description: "팀 ID",
+		example: "550e8400-e29b-41d4-a716-446655440001",
+	})
+	teamId!: string;
+
+	@ApiProperty({
+		description: "팀 이름",
+		example: "white",
+	})
+	teamName!: string;
+
+	@ApiProperty({
+		description: "팀 색상 (HEX)",
+		example: "#FFFFFF",
+	})
+	teamColor!: string;
 }
 
 /**
@@ -58,6 +76,12 @@ export class TeamRankingResponseDto extends BaseDto {
 		example: "white",
 	})
 	teamName!: string;
+
+	@ApiProperty({
+		description: "팀 색상 (HEX)",
+		example: "#FFFFFF",
+	})
+	teamColor!: string;
 
 	@ApiProperty({
 		description: "팀 랭킹 목록 (상위 100명)",

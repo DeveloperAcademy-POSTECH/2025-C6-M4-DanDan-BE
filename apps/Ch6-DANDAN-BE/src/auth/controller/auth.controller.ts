@@ -9,7 +9,6 @@ import {
 } from "@common/decorator/swagger-response.decorator";
 import { UserResponseDto } from "@common/dto/user-response.dto";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
-import { IsTeamExistedGuard } from "@conquest/guard/is-team-existed.guard";
 import { ConquestService } from "@conquest/service/conquest.service";
 import {
 	BadRequestException,
@@ -17,7 +16,6 @@ import {
 	Controller,
 	Post,
 	UploadedFile,
-	UseGuards,
 	UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -133,8 +131,8 @@ export class AuthController {
 			const currentPeriod = await this.conquestService.getCurrentPeriod();
 			await this.conquestService.assignTeamToUserInPeriod(
 				user.id,
-				currentPeriod.id,
 				dto.teamId,
+				currentPeriod.id,
 			);
 		} catch (error) {
 			// Period가 없거나 팀 배정 실패해도 회원가입은 진행
