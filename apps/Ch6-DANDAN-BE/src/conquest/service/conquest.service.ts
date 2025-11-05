@@ -298,6 +298,44 @@ export class ConquestService {
 	}
 
 	/**
+	 * 내 팀 랭킹 조회 (로그인한 유저의 팀 자동 감지)
+	 * - Redis 캐싱 적용 (TTL: 5분)
+	 */
+	async getMyTeamRanking(
+		userId: string,
+		periodId?: string,
+	): Promise<TeamRankingResponseDto> {
+		// 1. Period 조회 (periodId 생략 시 현재 활성 기간)
+		let period: ConquestPeriod;
+		if (periodId) {
+			const foundPeriod =
+				await this.conquestPeriodRepository.findById(periodId);
+			if (!foundPeriod) {
+				throw new NotFoundException("정복전 기간을 찾을 수 없습니다.");
+			}
+			period = foundPeriod;
+		} else {
+			period = await this.getCurrentPeriod();
+		}
+
+		// 2. 유저의 팀 정보 조회 (UserPeriodStatus에서)
+		const userStatus =
+			await this.userPeriodStatusRepository.findByUserAndPeriod(
+				userId,
+				period.id,
+			);
+
+		if (!userStatus) {
+			throw new NotFoundException(
+				"현재 기간에 팀 배정 정보가 없습니다. 관리자에게 문의해주세요.",
+			);
+		}
+
+		// 3. 기존 getTeamRanking 재사용
+		return await this.getTeamRanking(period.id, userStatus.teamId);
+	}
+
+	/**
 	 * 전체 랭킹 조회 (상위 100명)
 	 * - Redis 캐싱 적용 (TTL: 5분)
 	 */

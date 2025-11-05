@@ -5,6 +5,7 @@ import {
 	Public,
 } from "@common/decorator";
 import {
+	BadRequestException,
 	Controller,
 	Get,
 	NotFoundException,
@@ -17,7 +18,9 @@ import {
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
+	ApiResponse,
 	ApiTags,
+	getSchemaPath,
 } from "@nestjs/swagger";
 import {
 	ConquestHistoryResponseDto,
@@ -177,6 +180,77 @@ export class ConquestController {
 		);
 
 		return new ZoneDetailResponseDto(zoneDetail);
+	}
+
+	@Get("rankings")
+	@ApiOperation({
+		summary: "통합 랭킹 조회 (팀 랭킹 or 전체 랭킹)",
+		description: `
+     - type=team: 로그인한 유저가 속한 팀의 랭킹 조회 (teamId 자동 감지)
+     - type=overall: 전체 랭킹 조회 (모든 팀 통합)
+     - periodId 생략 시 현재 활성 기간 기준
+     - 랭킹 정렬: totalScore 높은 순 → 동점 시 firstAcquiredAt 빠른 순
+    `,
+	})
+	@ApiQuery({
+		name: "type",
+		enum: ["team", "overall"],
+		required: true,
+		description: "랭킹 타입 (team: 내 팀 랭킹, overall: 전체 랭킹)",
+	})
+	@ApiQuery({
+		name: "periodId",
+		required: false,
+		description: "정복전 기간 ID (미제공 시 현재 기간)",
+	})
+	@ApiResponse({
+		status: 200,
+		description: "랭킹 조회 성공",
+		schema: {
+			oneOf: [
+				{ $ref: getSchemaPath(TeamRankingResponseDto) },
+				{ $ref: getSchemaPath(OverallRankingResponseDto) },
+			],
+		},
+	})
+	@ApiErrorResponseData(
+		400,
+		"잘못된 type 파라미터",
+		"INVALID_TYPE",
+		"type은 'team' 또는 'overall'이어야 합니다.",
+	)
+	@ApiErrorResponseData(
+		404,
+		"팀 배정 정보 없음",
+		"TEAM_ASSIGNMENT_NOT_FOUND",
+		"현재 기간에 팀 배정 정보가 없습니다.",
+	)
+	async getRankings(
+		@CurrentUser() user: { id: string },
+		@Query("type") type: string,
+		@Query("periodId") periodId?: string,
+	): Promise<TeamRankingResponseDto | OverallRankingResponseDto> {
+		// 1. type 파라미터 검증
+		if (type !== "team" && type !== "overall") {
+			throw new BadRequestException(
+				"type은 'team' 또는 'overall'이어야 합니다.",
+			);
+		}
+
+		// 2. periodId 처리 (생략 시 현재 활성 기간)
+		const targetPeriodId =
+			periodId || (await this.conquestService.getCurrentPeriod()).id;
+
+		// 3. type에 따라 분기 처리
+		if (type === "team") {
+			// 내 팀 랭킹 조회 (유저 팀 자동 감지)
+			return await this.conquestService.getMyTeamRanking(
+				user.id,
+				targetPeriodId,
+			);
+		}
+		// type === "overall"
+		return await this.conquestService.getOverallRanking(targetPeriodId);
 	}
 
 	// todo: 점수가 같은 유저의 경우 랭킹을 보여주는 방식에 대해서 고민하기 (현재는 점수가 같은 사람들이 나열될 때, 나열순으로 랭킹이 다르게 나열됨)
