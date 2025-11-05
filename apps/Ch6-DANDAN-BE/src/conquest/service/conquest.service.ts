@@ -751,6 +751,8 @@ export class ConquestService {
 	 * 모든 사용자에게 팀 재배정
 	 * - 새 기간 시작 시 모든 사용자를 무작위로 팀 배정
 	 * - Fisher-Yates Shuffle 사용하여 공정한 분배
+	 *
+	 * @deprecated 기획 변경으로 사용하지 않음. copyTeamAssignmentsToNewPeriod() 사용
 	 */
 	async reassignAllUsersToTeams(periodId: string): Promise<void> {
 		// 1. 모든 사용자 조회
@@ -793,6 +795,40 @@ export class ConquestService {
 
 		// 6. 배치 삽입 (성능 최적화)
 		await this.userPeriodStatusRepository.createMany(assignments);
+	}
+
+	/**
+	 * 이전 주기의 팀 배정을 새 주기로 복사
+	 * - 기획 변경: 주기마다 팀 재배정하지 않고 기존 팀 유지
+	 * - 새 주기에 UserPeriodStatus만 생성 (totalScore=0 초기화)
+	 * @param oldPeriodId 이전 주기 ID
+	 * @param newPeriodId 새 주기 ID
+	 */
+	async copyTeamAssignmentsToNewPeriod(
+		oldPeriodId: string,
+		newPeriodId: string,
+	): Promise<void> {
+		// 1. 이전 주기의 모든 사용자 팀 배정 조회
+		const oldAssignments =
+			await this.userPeriodStatusRepository.findAllByPeriod(oldPeriodId);
+
+		if (oldAssignments.length === 0) {
+			console.warn(
+				`No user assignments found for period ${oldPeriodId}. Skipping team copy.`,
+			);
+			return;
+		}
+
+		// 2. 새 주기에 동일한 팀 배정으로 UserPeriodStatus 생성
+		const newAssignments = oldAssignments.map((assignment) => ({
+			userId: assignment.userId,
+			periodId: newPeriodId,
+			teamId: assignment.teamId,
+			totalScore: 0, // 새 주기 시작이므로 점수 초기화
+		}));
+
+		// 3. 일괄 삽입 (성능 최적화)
+		await this.userPeriodStatusRepository.createMany(newAssignments);
 	}
 
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -23,7 +23,7 @@ export class ConquestScheduler {
 	 * - 이전 기간 종료 및 승자 결정
 	 * - 랭킹 스냅샷 생성
 	 * - 새 기간 시작
-	 * - 모든 사용자에게 팀 재배정
+	 * - 이전 주기의 팀 배정 유지
 	 */
 	@Cron("0 5 * * 1", {
 		name: "period-transition",
@@ -53,10 +53,12 @@ export class ConquestScheduler {
 				`New period created: ${newPeriod.id} (Week ${newPeriod.weekIndex})`,
 			);
 
-			// 5. 모든 사용자에게 팀 재배정
-			// todo: 작업 중 기획이 바뀌어서 나중에 수정할 필요가 있음. --> 현재 있는 팀에서 새 게임주기만 추가해주기
-			this.logger.log("Step 4: Reassigning teams to all users...");
-			await this.conquestService.reassignAllUsersToTeams(newPeriod.id);
+			// 5. 이전 주기의 팀 배정 유지 (새 주기로 복사)
+			this.logger.log("Step 4: Copying team assignments to new period...");
+			await this.conquestService.copyTeamAssignmentsToNewPeriod(
+				currentPeriod.id,
+				newPeriod.id,
+			);
 
 			// 6. 모든 캐시 무효화 (새 기간이 시작되었으므로)
 			this.logger.log("Step 5: Invalidating all caches...");

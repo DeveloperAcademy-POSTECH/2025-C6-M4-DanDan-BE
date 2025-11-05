@@ -71,7 +71,7 @@ export class AuthController {
 					example: "123e4567-e89b-12d3-a456-426614174000",
 				},
 			},
-			required: ["name"],
+			required: ["name", "teamId"],
 		},
 	})
 	@ApiOkResponseData(guestRegisterResponseDto, "게스트 회원 등록 성공")
@@ -82,12 +82,17 @@ export class AuthController {
 		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
 	)
 	@ApiErrorResponseData(
+		400,
+		"팀 존재하지 않음",
+		"TEAM_NOT_FOUND",
+		"존재하지 않는 팀입니다.",
+	)
+	@ApiErrorResponseData(
 		500,
 		"서버 오류",
 		"INTERNAL_SERVER_ERROR",
 		"회원 등록 중 오류가 발생했습니다.",
 	)
-	// todo: 팀을 선택하면서 게스트 로그인하는 형식으로 바뀌었음 -> 팀 id도 같이 받아야함. / 팀 배정 로직이 필요 x (관련 스케줄러도 필요 없음)
 	async registerGuest(
 		@Body() dto: GuestRegisterDto,
 		@UploadedFile(profileFilePipe)

@@ -15,10 +15,6 @@ export class IsTeamExistedGuard implements CanActivate {
 		const request = context.switchToHttp().getRequest();
 		const dto = request.body as GuestRegisterDto;
 
-		console.debug(
-			`IsTeamExistedGuard: request.body =${JSON.stringify(request.body)}`,
-		);
-
 		if (!dto.teamId) {
 			throw new BadRequestException("팀 ID는 필수입니다.");
 		}
