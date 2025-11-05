@@ -367,6 +367,7 @@ export class ConquestController {
 				userName: val.userName,
 				userWeekScore: val.totalScore,
 				userTeam: val.teamName,
+				userImage: null,
 				backgroundColor: val.teamColor,
 			})),
 		});
