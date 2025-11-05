@@ -43,7 +43,6 @@ import { ConquestService } from "../service/conquest.service";
 // todo: 점수를 얻지 않은 경우의 팀, 개인도 디폴트 점수 0을 넣어둬야할 필요가 있어보임
 
 @ApiTags("정복전")
-@ApiBearerAuth("access-token")
 @Controller("conquest")
 export class ConquestController {
 	constructor(private readonly conquestService: ConquestService) {}
@@ -185,6 +184,7 @@ export class ConquestController {
 	}
 
 	@Get("rankings")
+	@ApiBearerAuth("access-token")
 	@ApiOperation({
 		summary: "통합 랭킹 조회 (팀 랭킹 or 전체 랭킹)",
 		description: `
@@ -338,6 +338,7 @@ export class ConquestController {
 	}
 
 	@Get("rankings/my-rank")
+	@ApiBearerAuth("access-token")
 	@ApiOperation({
 		summary: "내 순위 조회",
 		description:
@@ -383,6 +384,7 @@ export class ConquestController {
 	}
 
 	@Get("my-map")
+	@ApiBearerAuth("access-token")
 	@ApiOperation({
 		summary: "내 정복 지도 조회",
 		description: "특정 기간의 내 정복 지도 이미지를 조회합니다. (인증 필요)",
