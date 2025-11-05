@@ -12,6 +12,7 @@ import {
 	TeamRankingResponseDto,
 	TeamScoreDto,
 	TeamStatsResponseDto,
+	TeamsRankingDto,
 	UserInfoDto,
 	ZoneDetailResponseDto,
 	ZoneStatusDto,
@@ -470,6 +471,68 @@ export class ConquestService {
 		);
 
 		return result;
+	}
+
+	/**
+	 * 팀 간 랭킹 조회 (점령 구역 수 기준)
+	 * - 각 구역의 선두 팀을 기준으로 팀별 점령 구역 수 집계
+	 * - 점령 구역 수 내림차순 정렬
+	 */
+	// question: 이 부분을 최적화할 수 있을까?
+	async getTeamsRanking(periodId: string): Promise<TeamsRankingDto[]> {
+		// 1. 모든 팀 조회
+		const allTeams = await this.teamRepository.findAllTeams();
+
+		// 2. 현재 기간의 모든 구역 정복 상태 조회 (leadingTeam relation 포함)
+		const zoneStatuses =
+			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
+
+		// 3. 팀별 점령 구역 수 집계
+		const teamConquestCount = new Map<
+			string,
+			{
+				teamId: string;
+				teamName: string;
+				teamColor: string;
+				conqueredZones: number;
+			}
+		>();
+
+		// 모든 팀을 0으로 초기화
+		for (const team of allTeams) {
+			teamConquestCount.set(team.id, {
+				teamId: team.id,
+				teamName: team.teamName,
+				teamColor: team.teamColor,
+				conqueredZones: 0,
+			});
+		}
+
+		// 선두 팀이 있는 구역만 카운트
+		for (const status of zoneStatuses) {
+			if (status.leadingTeamId && status.leadingTeam) {
+				const existing = teamConquestCount.get(status.leadingTeamId);
+				if (existing) {
+					existing.conqueredZones += 1;
+				}
+			}
+		}
+
+		// 4. 내림차순 정렬 및 rank 부여
+		const sortedTeams = Array.from(teamConquestCount.values()).sort(
+			(a, b) => b.conqueredZones - a.conqueredZones,
+		);
+
+		// 5. TeamsRankingDto 배열 생성 (rank 부여)
+		const rankings: TeamsRankingDto[] = sortedTeams.map((team, index) => ({
+			teamId: team.teamId,
+			teamName: team.teamName,
+			teamColor: team.teamColor,
+			conqueredZones: team.conqueredZones,
+			rank: index + 1,
+		}));
+
+		return rankings;
 	}
 
 	/**

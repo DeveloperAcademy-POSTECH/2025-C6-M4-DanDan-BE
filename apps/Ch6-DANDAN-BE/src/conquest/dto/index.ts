@@ -5,5 +5,6 @@ export * from "./history-response.dto";
 export * from "./ranking-response.dto";
 export * from "./team-response.dto";
 export * from "./team-stats-response.dto";
+export * from "./teams-ranking-response.dto";
 export * from "./zone-conquest-status-response.dto";
 export * from "./zone-detail-status-response.dto";

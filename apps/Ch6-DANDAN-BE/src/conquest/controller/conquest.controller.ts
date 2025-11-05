@@ -34,6 +34,7 @@ import {
 	TeamRankingResponseDto,
 	TeamResponseDto,
 	TeamStatsResponseDto,
+	TeamsRankingResponseDto,
 	ZoneConquestStatusResponseDto,
 	ZoneDetailResponseDto,
 } from "../dto";
@@ -302,6 +303,34 @@ export class ConquestController {
 			periodId || (await this.conquestService.getCurrentPeriod()).id;
 
 		return await this.conquestService.getTeamRanking(targetPeriodId, teamId);
+	}
+
+	@Get("rankings/teams")
+	@Public()
+	@ApiOperation({
+		summary: "팀 간 랭킹 조회 (점령 구역 수 기준)",
+		description:
+			"각 팀이 점령한 구역 수를 기준으로 팀 간 랭킹을 조회합니다. 점령 구역 수 내림차순 정렬됩니다.",
+	})
+	@ApiQuery({
+		name: "periodId",
+		required: false,
+		description: "정복전 기간 ID (미제공 시 현재 기간)",
+	})
+	@ApiOkResponseData(TeamsRankingResponseDto, "팀 간 랭킹 조회 성공")
+	async getTeamsRanking(
+		@Query("periodId") periodId?: string,
+	): Promise<TeamsRankingResponseDto> {
+		// periodId가 없으면 현재 Period 사용
+		const targetPeriodId =
+			periodId || (await this.conquestService.getCurrentPeriod()).id;
+
+		const rankings = await this.conquestService.getTeamsRanking(targetPeriodId);
+
+		return new TeamsRankingResponseDto({
+			periodId: targetPeriodId,
+			rankings,
+		});
 	}
 
 	@Get("rankings/overall")
