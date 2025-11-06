@@ -29,7 +29,7 @@ export class ZoneSeeder {
 				startLongitude: 129.315526,
 				endLatitude: 36.003937,
 				endLongitude: 129.319718,
-				distanceKm: 1.0,
+				distanceKm: 0.43,
 			},
 			{
 				zoneName: "상생숲길 2구역",
@@ -38,7 +38,7 @@ export class ZoneSeeder {
 				startLongitude: 129.319718,
 				endLatitude: 36.005599,
 				endLongitude: 129.324275,
-				distanceKm: 1.0,
+				distanceKm: 0.45,
 			},
 			{
 				zoneName: "상생숲길 3구역",
@@ -47,7 +47,7 @@ export class ZoneSeeder {
 				startLongitude: 129.324275,
 				endLatitude: 36.007522,
 				endLongitude: 129.330347,
-				distanceKm: 1.0,
+				distanceKm: 0.59,
 			},
 			{
 				zoneName: "상생숲길 4구역",
@@ -56,7 +56,7 @@ export class ZoneSeeder {
 				startLongitude: 129.330347,
 				endLatitude: 36.008987,
 				endLongitude: 129.335615,
-				distanceKm: 1.0,
+				distanceKm: 0.5,
 			},
 			{
 				zoneName: "어울리누길 구역",
@@ -65,7 +65,7 @@ export class ZoneSeeder {
 				startLongitude: 129.335615,
 				endLatitude: 36.013125,
 				endLongitude: 129.341579,
-				distanceKm: 1.0,
+				distanceKm: 0.72,
 			},
 			{
 				zoneName: "활력의길 1구역",
@@ -74,7 +74,7 @@ export class ZoneSeeder {
 				startLongitude: 129.341579,
 				endLatitude: 36.015621,
 				endLongitude: 129.344354,
-				distanceKm: 1.0,
+				distanceKm: 0.38,
 			},
 			{
 				zoneName: "활력의길 2구역",
@@ -83,7 +83,7 @@ export class ZoneSeeder {
 				startLongitude: 129.344354,
 				endLatitude: 36.017763,
 				endLongitude: 129.346655,
-				distanceKm: 1.0,
+				distanceKm: 0.32,
 			},
 			{
 				zoneName: "여유가있는띠앗길 1구역",
@@ -92,7 +92,7 @@ export class ZoneSeeder {
 				startLongitude: 129.346655,
 				endLatitude: 36.023372,
 				endLongitude: 129.350044,
-				distanceKm: 1.0,
+				distanceKm: 0.69,
 			},
 			{
 				zoneName: "여유가있는띠앗길 2구역",
@@ -101,7 +101,7 @@ export class ZoneSeeder {
 				startLongitude: 129.350044,
 				endLatitude: 36.029071,
 				endLongitude: 129.355408,
-				distanceKm: 1.0,
+				distanceKm: 0.81,
 			},
 			{
 				zoneName: "추억의길 1구역",
@@ -110,7 +110,7 @@ export class ZoneSeeder {
 				startLongitude: 129.355408,
 				endLatitude: 36.036393,
 				endLongitude: 129.359417,
-				distanceKm: 1.0,
+				distanceKm: 0.91,
 			},
 			{
 				zoneName: "추억의길 2구역",
@@ -119,7 +119,7 @@ export class ZoneSeeder {
 				startLongitude: 129.359417,
 				endLatitude: 36.041191,
 				endLongitude: 129.362451,
-				distanceKm: 1.0,
+				distanceKm: 0.61,
 			},
 			{
 				zoneName: "숲속산책길 1구역",
@@ -128,7 +128,7 @@ export class ZoneSeeder {
 				startLongitude: 129.362451,
 				endLatitude: 36.045579,
 				endLongitude: 129.363669,
-				distanceKm: 1.0,
+				distanceKm: 0.5,
 			},
 			{
 				zoneName: "숲속산책길 2구역",
@@ -137,7 +137,7 @@ export class ZoneSeeder {
 				startLongitude: 129.363669,
 				endLatitude: 36.049023,
 				endLongitude: 129.363588,
-				distanceKm: 1.0,
+				distanceKm: 0.4,
 			},
 			{
 				zoneName: "숲속산책길 3구역",
@@ -146,7 +146,7 @@ export class ZoneSeeder {
 				startLongitude: 129.363588,
 				endLatitude: 36.053573,
 				endLongitude: 129.361674,
-				distanceKm: 1.0,
+				distanceKm: 0.54,
 			},
 			{
 				zoneName: "숲속산책길 4구역",
@@ -155,7 +155,7 @@ export class ZoneSeeder {
 				startLongitude: 129.361674,
 				endLatitude: 36.059291,
 				endLongitude: 129.362501,
-				distanceKm: 1.0,
+				distanceKm: 0.69,
 			},
 		];
 

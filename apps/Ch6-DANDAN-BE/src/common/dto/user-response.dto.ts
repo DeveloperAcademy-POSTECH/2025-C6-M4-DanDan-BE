@@ -21,13 +21,12 @@ export class UserResponseDto extends BaseDto {
 	@ApiProperty({
 		description: "사용자 이름",
 		example: "산책러",
-		minLength: 2,
-		maxLength: 50,
+		minLength: 1,
+		maxLength: 7,
 	})
 	@IsString()
 	@IsNotEmpty()
-	@MinLength(2, { message: "이름은 최소 2자 이상이어야 합니다." })
-	@MaxLength(50, { message: "이름은 최대 50자까지 가능합니다." })
+	@MaxLength(7, { message: "이름은 최대 7자까지 가능합니다." })
 	name: string;
 
 	@ApiProperty({
