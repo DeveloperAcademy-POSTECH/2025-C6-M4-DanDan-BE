@@ -8,9 +8,11 @@ import {
 import { StorageService } from "@storage/service/storage.service";
 import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
+import { ScoreAcquisitionRepository } from "@/score/repository/score-acquisition.repository";
 import {
 	CurrentWeekHistoryDto,
 	HistoryResponseDto,
+	MainMapViewResponseDto,
 	MyMapResponseDto,
 	MyRankResponseDto,
 	PastWeekHistoryDto,
@@ -52,6 +54,7 @@ export class ConquestService {
 		private readonly zoneService: ZoneService,
 		private readonly cacheService: RedisCacheService,
 		private readonly storageService: StorageService,
+		private readonly scoreAcquisitionRepository: ScoreAcquisitionRepository,
 	) {}
 
 	/**
@@ -1174,5 +1177,43 @@ export class ConquestService {
 		}
 
 		return shuffled;
+	}
+
+	/**
+	 * 메인 맵뷰 정보 조회
+	 * - 현재 진행 중인 정복전의 팀별 점령 상태, 사용자 오늘 점수, 시작/종료 날짜 반환
+	 */
+	async getMainMapView(userId: string): Promise<MainMapViewResponseDto> {
+		// 1. 현재 활성 Period 조회
+		const currentPeriod = await this.getCurrentPeriod();
+
+		// 2. 팀별 점령 구역 수 계산 (기존 getTeamsRanking 메서드 활용)
+		const teamsRanking = await this.getTeamsRanking(currentPeriod.id);
+		const teams = teamsRanking.map((t) => ({
+			teamName: t.teamName,
+			conqueredZones: t.conqueredZones,
+		}));
+
+		// 3. 오늘 사용자가 획득한 점수 계산 (score_acquisition 직접 조회)
+		const todayStart = new Date();
+		todayStart.setHours(0, 0, 0, 0);
+		const todayEnd = new Date(todayStart);
+		todayEnd.setDate(todayEnd.getDate() + 1);
+
+		const userDailyScore =
+			await this.scoreAcquisitionRepository.countByUserPeriodAndDateRange(
+				userId,
+				currentPeriod.id,
+				todayStart,
+				todayEnd,
+			);
+
+		// 4. 응답 반환
+		return new MainMapViewResponseDto({
+			teams,
+			userDailyScore,
+			startDate: currentPeriod.startDate,
+			endDate: currentPeriod.endDate,
+		});
 	}
 }

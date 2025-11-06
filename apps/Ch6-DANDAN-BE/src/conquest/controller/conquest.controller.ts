@@ -36,6 +36,7 @@ import {
 import {
 	CurrentPeriodResponseDto,
 	HistoryResponseDto,
+	MainMapViewResponseDto,
 	MyMapResponseDto,
 	MyRankResponseDto,
 	OverallRankingResponseDto,
@@ -79,6 +80,21 @@ export class ConquestController {
 			status: period.status,
 			winningTeamId: period.winningTeamId,
 		});
+	}
+
+	@Get("main-map")
+	@ApiBearerAuth("access-token")
+	@ApiOperation({
+		summary: "메인 맵뷰 정보 조회",
+		description:
+			"메인 맵 화면에 필요한 정보를 조회합니다. 팀별 점령 구역 수, 사용자 오늘 획득 점수, 정복전 시작/종료 날짜를 포함합니다.",
+	})
+	@ApiOkResponseData(MainMapViewResponseDto, "메인 맵뷰 정보 조회 성공")
+	@ApiErrorResponseData(404, "현재 진행 중인 정복전 기간을 찾을 수 없습니다")
+	async getMainMapView(
+		@CurrentUser() user: { id: string },
+	): Promise<MainMapViewResponseDto> {
+		return await this.conquestService.getMainMapView(user.id);
 	}
 
 	@Get("teams")

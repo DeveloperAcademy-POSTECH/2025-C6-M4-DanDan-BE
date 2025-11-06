@@ -10,11 +10,11 @@ import { ZoneTeamScore } from "@conquest/entity/zone-team-score.entity";
 // Entity imports - 상대 경로 사용 (TypeORM CLI 호환)
 import { User } from "@user/entity/user.entity";
 import { DailyZoneCheck } from "@walk/entity/daily-zone-check.entity";
-import { ScoreAcquisition } from "@walk/entity/score-acquisition.entity";
 import { WalkCompletion } from "@walk/entity/walk-completion.entity";
 import { Zone } from "@zone/entity/zone.entity";
 import { config } from "dotenv";
 import { DataSource } from "typeorm";
+import { ScoreAcquisition } from "@/score/entity/score-acquisition.entity";
 
 // .env 파일 로드 (프로젝트 루트 기준)
 const envPath = join(

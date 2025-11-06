@@ -3,7 +3,9 @@ import { forwardRef, Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { StorageModule } from "@storage/storage.module";
 import { UserModule } from "@user/user.module";
+import { WalkModule } from "@walk/walk.module";
 import { ZoneModule } from "@zone/zone.module";
+import { ScoreModule } from "@/score/score.module";
 import { ConquestController } from "./controller/conquest.controller";
 import { ConquestPeriod } from "./entity/conquest-period.entity";
 import { PeriodUserMap } from "./entity/period-user-map.entity";
@@ -36,6 +38,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 			RankSnapshot,
 		]),
 		forwardRef(() => UserModule), // UserRepository 사용을 위해 import (순환 의존성 해결)
+		ScoreModule,
 		ZoneModule, // Zone 정보 조회를 위해 import
 		StorageModule, // 파일 업로드/삭제를 위해 import
 	],

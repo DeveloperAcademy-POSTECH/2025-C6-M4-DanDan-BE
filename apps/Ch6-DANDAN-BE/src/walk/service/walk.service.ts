@@ -9,6 +9,7 @@ import {
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ZoneService } from "@zone/service/zone.service";
 import { DataSource } from "typeorm";
+import { ScoreAcquisitionRepository } from "@/score/repository/score-acquisition.repository";
 import {
 	AcquireScoreDto,
 	AcquireScoreResponseDto,
@@ -19,7 +20,6 @@ import {
 	ZoneCheckStatusDto,
 } from "../dto";
 import { DailyZoneCheckRepository } from "../repository/daily-zone-check.repository";
-import { ScoreAcquisitionRepository } from "../repository/score-acquisition.repository";
 import { WalkCompletionRepository } from "../repository/walk-completion.repository";
 
 /**

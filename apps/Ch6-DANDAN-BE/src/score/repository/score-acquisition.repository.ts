@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Between, Repository } from "typeorm";
 import { ScoreAcquisition } from "../entity/score-acquisition.entity";
 
 /**
@@ -40,6 +40,25 @@ export class ScoreAcquisitionRepository {
 			},
 			order: {
 				acquiredAt: "DESC",
+			},
+		});
+	}
+
+	/**
+	 * 사용자의 특정 기간 및 날짜 범위 내 점수 획득 개수 조회
+	 * (오늘 획득한 점수 계산에 사용)
+	 */
+	async countByUserPeriodAndDateRange(
+		userId: string,
+		periodId: string,
+		startDate: Date,
+		endDate: Date,
+	): Promise<number> {
+		return await this.repo.count({
+			where: {
+				userId,
+				periodId,
+				acquiredAt: Between(startDate, endDate),
 			},
 		});
 	}

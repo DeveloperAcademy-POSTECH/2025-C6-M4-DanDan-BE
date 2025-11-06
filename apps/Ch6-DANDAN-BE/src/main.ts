@@ -56,9 +56,6 @@ async function bootstrap() {
 	// CORS 설정
 	app.enableCors({
 		origin: (origin, callback) => {
-			console.debug(
-				`----------------------enableCors - origin: ${origin}--------------------------`,
-			);
 			// origin이 없는 경우 (모바일 앱 등) 허용
 			if (!origin) return callback(null, true);
 
