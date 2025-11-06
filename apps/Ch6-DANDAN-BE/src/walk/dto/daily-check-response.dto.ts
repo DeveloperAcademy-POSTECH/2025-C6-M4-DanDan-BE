@@ -36,14 +36,6 @@ export class ZoneCheckStatusDto {
 	zoneName!: string;
 
 	@ApiProperty({
-		description: "구역 표시 순서",
-		example: 1,
-	})
-	@IsInt()
-	@IsPositive()
-	zoneOrder!: number;
-
-	@ApiProperty({
 		description: "산책 완료 여부",
 		example: true,
 	})
@@ -56,13 +48,6 @@ export class ZoneCheckStatusDto {
 	})
 	@IsBoolean()
 	isScoreAcquired!: boolean;
-
-	@ApiProperty({
-		description: "산책은 완료했지만 아직 점수를 획득하지 않은 경우 true",
-		example: true,
-	})
-	@IsBoolean()
-	canAcquireScore!: boolean;
 }
 
 /**

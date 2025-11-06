@@ -1,5 +1,6 @@
 import {
 	ApiErrorResponseData,
+	ApiOkResponseArray,
 	ApiOkResponseData,
 	ApiOkResponsePaginated,
 	CurrentUser,
@@ -39,6 +40,7 @@ import {
 	MyRankResponseDto,
 	OverallRankingResponseDto,
 	RankingEntryDto,
+	SimpleZoneStatusDto,
 	TeamDto,
 	TeamRankingResponseDto,
 	TeamResponseDto,
@@ -129,23 +131,22 @@ export class ConquestController {
 		return await this.conquestService.getTeamStats(targetPeriodId, teamId);
 	}
 
-	// todo: "teamScores" 항목에 어떤 유저도 점수를 얻은 게 없으면 리스트에 존재하지 않음. 프론트 편의를 위해서 팀은 계속 보여주는 것도 고려하기
 	@Get("zones/status")
 	@Public()
 	@ApiOperation({
-		summary: "전체 구역 정복 상태 조회",
+		summary: "전체 구역 정복 상태 조회 (간소화)",
 		description:
-			"지도 렌더링을 위해 모든 구역의 정복 상태를 조회합니다. 각 구역의 선두 팀과 팀별 점수를 포함합니다.",
+			"지도 렌더링을 위해 모든 구역의 정복 상태를 조회합니다. 구역 ID와 선두 팀 이름만 반환합니다.",
 	})
 	@ApiQuery({
 		name: "periodId",
 		required: false,
 		description: "정복전 기간 ID (미제공 시 현재 기간)",
 	})
-	@ApiOkResponseData(ZoneConquestStatusResponseDto, "구역 정복 상태 조회 성공")
+	@ApiOkResponseArray(SimpleZoneStatusDto, "구역 정복 상태 조회 성공")
 	async getZonesConquestStatus(
 		@Query("periodId") periodId?: string,
-	): Promise<ZoneConquestStatusResponseDto> {
+	): Promise<SimpleZoneStatusDto[]> {
 		// periodId가 없으면 현재 Period 사용
 		const targetPeriodId =
 			periodId || (await this.conquestService.getCurrentPeriod()).id;
@@ -153,10 +154,11 @@ export class ConquestController {
 		const zones =
 			await this.conquestService.getZonesConquestStatus(targetPeriodId);
 
-		return new ZoneConquestStatusResponseDto({
-			periodId,
-			zones,
-		});
+		// 간소화된 응답으로 변환
+		return zones.map((zone) => ({
+			zoneId: zone.zoneId,
+			leadingTeamName: zone.leadingTeamName,
+		}));
 	}
 
 	@Get("zones/:zoneId/status")

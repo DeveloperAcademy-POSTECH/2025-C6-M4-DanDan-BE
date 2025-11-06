@@ -126,7 +126,6 @@ export class WalkService {
 
 			const isCompleted = check?.isCompleted || false;
 			const isScoreAcquired = check?.isScoreAcquired || false;
-			const canAcquireScore = isCompleted && !isScoreAcquired;
 
 			zoneStatuses.push({
 				zoneId: zone.id,
@@ -134,7 +133,6 @@ export class WalkService {
 				zoneOrder: zone.zoneOrder,
 				isCompleted,
 				isScoreAcquired,
-				canAcquireScore,
 			});
 
 			if (isCompleted) completedCount++;
