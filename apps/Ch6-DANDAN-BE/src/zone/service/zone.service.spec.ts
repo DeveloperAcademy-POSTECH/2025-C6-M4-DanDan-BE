@@ -80,9 +80,8 @@ describe("ZoneService", () => {
 			expect(result).toHaveLength(3);
 			expect(result[0].id).toBe(1);
 			expect(result[0].zoneName).toBe("상생숲길 1-4");
-			expect(result[0].zoneOrder).toBe(1);
-			expect(result[1].zoneOrder).toBe(2);
-			expect(result[2].zoneOrder).toBe(3);
+			expect(result[1].id).toBe(2);
+			expect(result[2].id).toBe(3);
 			expect(repository.findAllOrderByZoneOrder).toHaveBeenCalledTimes(1);
 		});
 
