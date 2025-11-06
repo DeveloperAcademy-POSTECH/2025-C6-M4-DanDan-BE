@@ -130,7 +130,6 @@ export class WalkService {
 			zoneStatuses.push({
 				zoneId: zone.id,
 				zoneName: zone.zoneName,
-				zoneOrder: zone.zoneOrder,
 				isCompleted,
 				isScoreAcquired,
 			});

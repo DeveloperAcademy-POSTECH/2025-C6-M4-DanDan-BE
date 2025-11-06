@@ -191,7 +191,6 @@ export class ConquestService {
 			return {
 				zoneId: zone.id,
 				zoneName: zone.zoneName,
-				zoneOrder: zone.zoneOrder,
 				leadingTeamId: status?.leadingTeamId || null,
 				leadingTeamName: status?.leadingTeam?.teamName || null,
 				teamScores: teamScoreDtos,
@@ -249,7 +248,6 @@ export class ConquestService {
 		const result: ZoneDetailResponseDto = {
 			zoneId: zone.id,
 			zoneName: zone.zoneName,
-			zoneOrder: zone.zoneOrder,
 			distanceKm: zone.distanceKm,
 			leadingTeamId: conquestStatus?.leadingTeamId || null,
 			leadingTeamName: conquestStatus?.leadingTeam?.teamName || null,

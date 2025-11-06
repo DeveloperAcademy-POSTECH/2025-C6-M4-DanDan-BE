@@ -41,12 +41,6 @@ export class ZoneStatusDto {
 	zoneName!: string;
 
 	@ApiProperty({
-		description: "표시 순서",
-		example: 1,
-	})
-	zoneOrder!: number;
-
-	@ApiProperty({
 		description: "선두 팀 ID (null이면 동점 또는 점수 없음)",
 		example: "550e8400-e29b-41d4-a716-446655440000",
 		nullable: true,

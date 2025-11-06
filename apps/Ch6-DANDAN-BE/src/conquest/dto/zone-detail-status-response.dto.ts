@@ -19,12 +19,6 @@ export class ZoneDetailResponseDto extends BaseDto {
 	zoneName!: string;
 
 	@ApiProperty({
-		description: "표시 순서",
-		example: 1,
-	})
-	zoneOrder!: number;
-
-	@ApiProperty({
 		description: "구간 거리 (km)",
 		example: 1.5,
 		nullable: true,

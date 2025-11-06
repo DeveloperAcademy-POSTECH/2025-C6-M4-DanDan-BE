@@ -39,16 +39,6 @@ export class ZoneResponseDto extends BaseDto {
 	zoneName!: string;
 
 	@ApiProperty({
-		description: "표시 순서",
-		example: 1,
-		minimum: 1,
-	})
-	@IsInt()
-	@IsPositive()
-	@Min(1)
-	zoneOrder!: number;
-
-	@ApiProperty({
 		description: "시작 지점 위도",
 		example: 36.002224,
 		required: false,
