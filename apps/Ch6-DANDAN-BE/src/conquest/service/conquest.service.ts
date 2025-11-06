@@ -1,6 +1,11 @@
 import { PaginationResponseDto } from "@common/dto";
 import { getWeekOfMonth } from "@common/util/date.util";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+	BadRequestException,
+	Injectable,
+	NotFoundException,
+} from "@nestjs/common";
+import { StorageService } from "@storage/service/storage.service";
 import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
 import {
@@ -14,6 +19,7 @@ import {
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	TeamsRankingDto,
+	UploadMapResponseDto,
 	ZoneDetailResponseDto,
 	ZoneStatusDto,
 } from "../dto";
@@ -45,6 +51,7 @@ export class ConquestService {
 		private readonly userRepository: UserRepository,
 		private readonly zoneService: ZoneService,
 		private readonly cacheService: RedisCacheService,
+		private readonly storageService: StorageService,
 	) {}
 
 	/**
@@ -667,6 +674,7 @@ export class ConquestService {
 				startDate: snapshot.period?.startDate?.toISOString() || "",
 				endDate: snapshot.period?.endDate?.toISOString() || "",
 				teamAtPeriod: snapshot.team?.teamName || "",
+				mapImageUrl: (snapshot as any).periodUserMap?.mapImageUrl || null,
 			}),
 		);
 
@@ -713,6 +721,69 @@ export class ConquestService {
 
 		// 3. MyMapResponseDto 반환
 		return new MyMapResponseDto({
+			periodId: periodUserMap.periodId,
+			weekIndex: period.weekIndex,
+			mapImageUrl: periodUserMap.mapImageUrl,
+			mapImageKey: periodUserMap.mapImageKey,
+			createdAt: periodUserMap.createdAt.toISOString(),
+		});
+	}
+
+	/**
+	 * 내 정복 지도 업로드
+	 * - 주기 종료 후 사용자가 자신의 지도 이미지를 업로드
+	 * - 기존 지도가 있으면 삭제 후 새로 업로드
+	 */
+	async uploadMyMap(
+		userId: string,
+		periodId: string,
+		file: Express.Multer.File,
+	): Promise<UploadMapResponseDto> {
+		// 1. Period 조회 및 검증
+		const period = await this.conquestPeriodRepository.findById(periodId);
+		if (!period) {
+			throw new NotFoundException("정복전 기간을 찾을 수 없습니다.");
+		}
+
+		// 2. 사용자의 해당 주기 참여 여부 확인
+		const userStatus =
+			await this.userPeriodStatusRepository.findByUserAndPeriod(
+				userId,
+				periodId,
+			);
+		if (!userStatus) {
+			throw new BadRequestException("해당 주기에 참여하지 않은 사용자입니다.");
+		}
+
+		// 3. 기존 지도 확인 및 삭제
+		const existingMap = await this.periodUserMapRepository.findByPeriodAndUser(
+			periodId,
+			userId,
+		);
+
+		if (existingMap) {
+			// 기존 이미지 파일 삭제
+			await this.storageService.deleteFile(existingMap.mapImageKey);
+			// 기존 레코드 삭제
+			await this.periodUserMapRepository.delete(existingMap.id);
+		}
+
+		// 4. 새 이미지 업로드
+		const uploadResult = await this.storageService.uploadFile(
+			file,
+			`maps/${periodId}/`,
+		);
+
+		// 5. period_user_map 레코드 생성
+		const periodUserMap = await this.periodUserMapRepository.create({
+			periodId,
+			userId,
+			mapImageUrl: uploadResult.url,
+			mapImageKey: uploadResult.key,
+		});
+
+		// 6. 응답 DTO 반환
+		return new UploadMapResponseDto({
 			periodId: periodUserMap.periodId,
 			weekIndex: period.weekIndex,
 			mapImageUrl: periodUserMap.mapImageUrl,

@@ -10,14 +10,23 @@ import {
 	BadRequestException,
 	Controller,
 	DefaultValuePipe,
+	FileTypeValidator,
 	Get,
+	MaxFileSizeValidator,
 	NotFoundException,
 	Param,
+	ParseFilePipe,
 	ParseIntPipe,
+	Post,
 	Query,
+	UploadedFile,
+	UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import {
 	ApiBearerAuth,
+	ApiBody,
+	ApiConsumes,
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
@@ -35,6 +44,7 @@ import {
 	TeamResponseDto,
 	TeamStatsResponseDto,
 	TeamsRankingResponseDto,
+	UploadMapResponseDto,
 	ZoneConquestStatusResponseDto,
 	ZoneDetailResponseDto,
 } from "../dto";
@@ -431,6 +441,7 @@ export class ConquestController {
 		"INVALID_LIMIT",
 		"limit는 1-50 사이여야 합니다.",
 	)
+	// todo : 현재 진행중인 지도 상황 이미지 추가하기
 	async getUserConquestHistory(
 		@CurrentUser() user: { id: string },
 		@Query("page", new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
@@ -471,5 +482,56 @@ export class ConquestController {
 			periodId || (await this.conquestService.getCurrentPeriod()).id;
 
 		return await this.conquestService.getMyMap(user.id, targetPeriodId);
+	}
+
+	@Post("periods/:periodId/map")
+	@ApiBearerAuth("access-token")
+	@UseInterceptors(FileInterceptor("mapImage"))
+	@ApiConsumes("multipart/form-data")
+	@ApiOperation({
+		summary: "내 정복 지도 업로드",
+		description:
+			"주기 종료 후 사용자의 정복 지도 이미지를 업로드합니다. " +
+			"기존 지도가 있으면 덮어씁니다. (인증 필요)",
+	})
+	@ApiParam({
+		name: "periodId",
+		description: "정복전 기간 ID",
+		type: String,
+		example: "123e4567-e89b-12d3-a456-426614174001",
+	})
+	@ApiBody({
+		schema: {
+			type: "object",
+			properties: {
+				mapImage: {
+					type: "string",
+					format: "binary",
+					description: "지도 이미지 파일 (PNG, JPG, JPEG)",
+				},
+			},
+			required: ["mapImage"],
+		},
+	})
+	@ApiOkResponseData(UploadMapResponseDto, "지도 업로드 성공")
+	@ApiErrorResponseData(401, "인증이 필요합니다")
+	@ApiErrorResponseData(404, "정복전 기간을 찾을 수 없습니다")
+	@ApiErrorResponseData(400, "해당 주기에 참여하지 않은 사용자입니다")
+	async uploadMyMap(
+		@CurrentUser() user: { id: string },
+		@Param("periodId") periodId: string,
+		@UploadedFile(
+			new ParseFilePipe({
+				validators: [
+					new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }), // 10MB
+					new FileTypeValidator({
+						fileType: /(image\/png|image\/jpeg|image\/jpg)/,
+					}),
+				],
+			}),
+		)
+		file: Express.Multer.File,
+	): Promise<UploadMapResponseDto> {
+		return await this.conquestService.uploadMyMap(user.id, periodId, file);
 	}
 }

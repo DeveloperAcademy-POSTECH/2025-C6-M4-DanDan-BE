@@ -49,6 +49,14 @@ export class PeriodUserMapRepository {
 	}
 
 	/**
+	 * 사용자별 지도 생성
+	 */
+	async create(data: Partial<PeriodUserMap>): Promise<PeriodUserMap> {
+		const entity = this.repo.create(data);
+		return await this.repo.save(entity);
+	}
+
+	/**
 	 * 사용자별 지도 저장
 	 */
 	async save(periodUserMap: Partial<PeriodUserMap>): Promise<PeriodUserMap> {
@@ -60,5 +68,12 @@ export class PeriodUserMapRepository {
 	 */
 	async saveBulk(periodUserMaps: Partial<PeriodUserMap>[]): Promise<void> {
 		await this.repo.insert(periodUserMaps);
+	}
+
+	/**
+	 * 사용자별 지도 삭제 (ID 기준)
+	 */
+	async delete(id: string): Promise<void> {
+		await this.repo.delete({ id });
 	}
 }

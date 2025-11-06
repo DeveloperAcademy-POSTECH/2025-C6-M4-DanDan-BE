@@ -81,6 +81,13 @@ export class PastWeekHistoryDto {
 		example: "청팀",
 	})
 	teamAtPeriod!: string;
+
+	@ApiProperty({
+		description: "정복 지도 이미지 URL (지도가 없으면 null)",
+		example: "https://storage.example.com/maps/period-1/user-123.png",
+		nullable: true,
+	})
+	mapImageUrl!: string | null;
 }
 
 /**

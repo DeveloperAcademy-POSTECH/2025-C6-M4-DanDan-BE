@@ -39,19 +39,30 @@ export class RankSnapshotRepository {
 
 	/**
 	 * 사용자의 전체 히스토리 조회 (페이지네이션, 최신순)
+	 * - period_user_map LEFT JOIN 추가하여 지도 이미지 URL 포함
+	 * // question: 이렇게 조인이 늘어나면 성능은 괜찮은건가? 궁금
 	 */
 	async findUserHistoryPaginated(
 		userId: string,
 		limit: number,
 		offset: number,
 	): Promise<[RankSnapshot[], number]> {
-		return await this.repo.findAndCount({
-			where: { userId },
-			relations: ["team", "period"],
-			order: { createdAt: "DESC" },
-			take: limit,
-			skip: offset,
-		});
+		const queryBuilder = this.repo
+			.createQueryBuilder("rs")
+			.leftJoinAndSelect("rs.period", "period")
+			.leftJoinAndSelect("rs.team", "team")
+			.leftJoinAndMapOne(
+				"rs.periodUserMap",
+				"period_user_map",
+				"pum",
+				"pum.periodId = rs.periodId AND pum.userId = rs.userId",
+			)
+			.where("rs.userId = :userId", { userId })
+			.orderBy("rs.createdAt", "DESC")
+			.skip(offset)
+			.take(limit);
+
+		return await queryBuilder.getManyAndCount();
 	}
 
 	/**
