@@ -50,6 +50,7 @@ export class WalkService {
 		// 1. Zone 정보 조회 (존재 여부 확인)
 		await this.zoneService.getZoneById(dto.zoneId);
 
+		// todo: 2, 3 단계 중복되는 코드들임 -> 공통 함수로 빼기
 		// 2. 현재 활성 Period 조회
 		const currentPeriod = await this.conquestService.getCurrentPeriod();
 
@@ -68,13 +69,12 @@ export class WalkService {
 		}
 
 		// 4. WalkCompletion 생성 (GPS 좌표 없이)
-		const walkCompletion =
-			await this.walkCompletionRepository.createWalkCompletion({
-				userId,
-				periodId: currentPeriod.id,
-				zoneId: dto.zoneId,
-				completionDate: today,
-			});
+		await this.walkCompletionRepository.createWalkCompletion({
+			userId,
+			periodId: currentPeriod.id,
+			zoneId: dto.zoneId,
+			completionDate: today,
+		});
 
 		// 5. DailyZoneCheck 업데이트 (is_completed = true)
 		await this.dailyZoneCheckRepository.upsertDailyCheck({
@@ -86,7 +86,7 @@ export class WalkService {
 		});
 
 		return new WalkCompletionResponseDto({
-			walkCompletionId: walkCompletion.id,
+			zoneId: dto.zoneId,
 			canAcquireScore: true,
 			message: "산책을 완료했습니다! 점수를 획득하세요.",
 		});
