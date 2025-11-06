@@ -1,16 +1,20 @@
+import { CurrentUser } from "@common/decorator/current-user.decorator";
 import {
 	ApiErrorResponseData,
 	ApiOkResponseData,
 } from "@common/decorator/swagger-response.decorator";
 import { UserResponseDto } from "@common/dto/user-response.dto";
+import { JwtAuthGuard } from "@common/guard/jwt-auth.guard";
 import { profileFilePipe } from "@common/pipe/profile-file.pipe";
 import {
 	Body,
 	Controller,
 	Delete,
+	Get,
 	Param,
 	Put,
 	UploadedFile,
+	UseGuards,
 	UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -21,6 +25,7 @@ import {
 	ApiOperation,
 	ApiTags,
 } from "@nestjs/swagger";
+import { MyPageResponseDto } from "@user/dto/mypage-response.dto";
 import { UpdateProfileDto } from "@user/dto/update-profile.dto";
 import { UserService } from "@user/service/user.service";
 import { StorageService } from "@/storage/service/storage.service";
@@ -174,5 +179,37 @@ export class UserController {
 			profileUrl: updatedUser.profileUrl,
 			profileImageKey: updatedUser.profileImageKey,
 		});
+	}
+
+	@Get("mypage")
+	@UseGuards(JwtAuthGuard)
+	@ApiOperation({
+		summary: "마이페이지 정보 조회",
+		description:
+			"현재 로그인한 유저의 프로필 정보 및 이번주 활동 정보를 조회합니다. 현재 진행 중인 기간이 없으면 currentWeekActivity는 null입니다.",
+	})
+	@ApiOkResponseData(MyPageResponseDto, "마이페이지 조회 성공")
+	@ApiErrorResponseData(
+		401,
+		"인증 실패",
+		"UNAUTHORIZED",
+		"인증되지 않은 사용자입니다.",
+	)
+	@ApiErrorResponseData(
+		404,
+		"사용자를 찾을 수 없음",
+		"USER_NOT_FOUND",
+		"해당 사용자를 찾을 수 없습니다.",
+	)
+	@ApiErrorResponseData(
+		500,
+		"서버 오류",
+		"INTERNAL_SERVER_ERROR",
+		"마이페이지 조회 중 오류가 발생했습니다.",
+	)
+	async getMyPage(
+		@CurrentUser() user: { id: string },
+	): Promise<MyPageResponseDto> {
+		return await this.userService.getMyPage(user.id);
 	}
 }

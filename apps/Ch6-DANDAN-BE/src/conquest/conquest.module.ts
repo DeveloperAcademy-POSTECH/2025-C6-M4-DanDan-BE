@@ -1,5 +1,5 @@
 import { redisClientProvider } from "@config/redis.provider";
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserModule } from "@user/user.module";
 import { ZoneModule } from "@zone/zone.module";
@@ -34,7 +34,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 			PeriodUserMap,
 			RankSnapshot,
 		]),
-		UserModule, // UserRepository 사용을 위해 import
+		forwardRef(() => UserModule), // UserRepository 사용을 위해 import (순환 의존성 해결)
 		ZoneModule, // Zone 정보 조회를 위해 import
 	],
 	controllers: [ConquestController],
