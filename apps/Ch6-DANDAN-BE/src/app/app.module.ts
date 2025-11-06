@@ -52,8 +52,6 @@ import { StorageModule } from "@/storage/storage.module";
 import { UserModule } from "@/user/user.module";
 import { WalkModule } from "@/walk/walk.module";
 import { ZoneModule } from "@/zone/zone.module";
-import { AppController } from "./app.controller";
-import { AppService } from "./app.service";
 
 @Module({
 	imports: [
@@ -179,9 +177,8 @@ import { AppService } from "./app.service";
 		WalkModule,
 		ZoneModule,
 	],
-	controllers: [AppController],
+	controllers: [],
 	providers: [
-		AppService,
 		SecurityMiddleware,
 		RateLimitMiddleware,
 		MetricsService,

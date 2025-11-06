@@ -7,6 +7,7 @@ import {
 import storageCfg from "@config/file-storage.config";
 import { Inject, Injectable } from "@nestjs/common";
 import { ConfigType } from "@nestjs/config";
+import type { Multer } from "multer";
 import { v4 as uuidv4 } from "uuid";
 import { S3_CLIENT } from "../constant/s3.constants";
 

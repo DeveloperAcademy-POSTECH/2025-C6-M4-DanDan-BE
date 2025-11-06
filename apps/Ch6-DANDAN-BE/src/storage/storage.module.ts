@@ -2,7 +2,6 @@ import { S3Client } from "@aws-sdk/client-s3";
 import storageConfig from "@config/file-storage.config";
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigType } from "@nestjs/config";
-import { StorageUploadController } from "@/storage/controller/storage-upload.controller";
 import { StorageService } from "@/storage/service/storage.service";
 import { StorageTestService } from "@/storage/service/storage-test.service";
 import { StorageBootstrap } from "@/storage/storage.bootstrap";
@@ -15,7 +14,7 @@ import { S3_CLIENT } from "./constant/s3.constants";
  */
 @Module({
 	imports: [ConfigModule.forFeature(storageConfig)],
-	controllers: [StorageUploadController],
+	controllers: [],
 	providers: [
 		{
 			provide: S3_CLIENT,
