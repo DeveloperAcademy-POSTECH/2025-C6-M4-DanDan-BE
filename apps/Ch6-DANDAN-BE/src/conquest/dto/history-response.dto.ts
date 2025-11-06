@@ -45,12 +45,14 @@ export class CurrentPeriodInfoDto {
 		description: "정복전 기간 ID",
 		example: "123e4567-e89b-12d3-a456-426614174001",
 	})
+	// todo: 날짜 기간 보여주기
 	periodId!: string;
 
 	@ApiProperty({
 		description: "주차 번호",
 		example: 5,
 	})
+	// todo: 달력 기준 - 해당 월의 몇 째주인지 보여주는 값 ( 1 ~ 4, 5)
 	weekIndex!: number;
 
 	@ApiProperty({
@@ -98,12 +100,14 @@ export class PastPeriodDto {
 		description: "정복전 기간 ID",
 		example: "123e4567-e89b-12d3-a456-426614174001",
 	})
+	// todo: 날짜 기간 보여주기
 	periodId!: string;
 
 	@ApiProperty({
 		description: "주차 번호",
 		example: 4,
 	})
+	// todo: 달력 기준 - 해당 월의 몇 째주인지 보여주는 값 ( 1 ~ 4, 5)
 	weekIndex!: number;
 
 	@ApiProperty({
