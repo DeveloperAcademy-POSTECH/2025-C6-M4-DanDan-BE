@@ -9,7 +9,7 @@ export class RankingEntryDto {
 		description: "사용자 ID",
 		example: "550e8400-e29b-41d4-a716-446655440000",
 	})
-	userId!: string;
+	id!: string;
 
 	@ApiProperty({
 		description: "사용자 이름",
@@ -22,37 +22,31 @@ export class RankingEntryDto {
 		example: "https://storage.example.com/profiles/user123.jpg",
 		nullable: true,
 	})
-	profileUrl!: string | null;
+	userImage!: string | null;
 
 	@ApiProperty({
-		description: "총 점수",
+		description: "주간 총 점수",
 		example: 42,
 	})
-	totalScore!: number;
+	userWeekScore!: number;
 
 	@ApiProperty({
 		description: "순위",
 		example: 1,
 	})
-	rank!: number;
-
-	@ApiProperty({
-		description: "팀 ID",
-		example: "550e8400-e29b-41d4-a716-446655440001",
-	})
-	teamId!: string;
+	ranking!: number;
 
 	@ApiProperty({
 		description: "팀 이름",
 		example: "white",
 	})
-	teamName!: string;
+	userTeam!: string;
 
 	@ApiProperty({
-		description: "팀 색상 (HEX)",
+		description: "팀 배경색 (HEX)",
 		example: "#FFFFFF",
 	})
-	teamColor!: string;
+	backgroundColor!: string;
 }
 
 /**

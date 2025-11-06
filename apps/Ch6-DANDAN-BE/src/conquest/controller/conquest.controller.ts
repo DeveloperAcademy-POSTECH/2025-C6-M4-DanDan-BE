@@ -368,18 +368,10 @@ export class ConquestController {
 			100,
 		);
 
-		// 이전 API 형식으로 변환
+		// RankingEntryDto가 이미 올바른 형식이므로 직접 사용
 		return new OverallRankingResponseDto({
 			periodId: targetPeriodId,
-			rankings: paginatedResult.data.map((val) => ({
-				id: val.userId,
-				ranking: val.rank,
-				userName: val.userName,
-				userWeekScore: val.totalScore,
-				userTeam: val.teamName,
-				userImage: null,
-				backgroundColor: val.teamColor,
-			})),
+			rankings: paginatedResult.data,
 		});
 	}
 

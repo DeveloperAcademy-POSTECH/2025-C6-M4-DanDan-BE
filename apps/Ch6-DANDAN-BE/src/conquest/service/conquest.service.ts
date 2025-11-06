@@ -292,16 +292,15 @@ export class ConquestService {
 			100,
 		);
 
-		// 4. RankingEntryDto 변환 (rank 순차 부여)
+		// 4. RankingEntryDto 변환 (ranking 순차 부여)
 		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			userId: status.userId,
+			id: status.userId,
 			userName: status.user?.name || "",
-			profileUrl: status.user?.profileUrl || null,
-			totalScore: status.totalScore,
-			rank: index + 1,
-			teamId: status.teamId,
-			teamName: status.team?.teamName || "",
-			teamColor: status.team?.teamColor || "",
+			userImage: status.user?.profileUrl || null,
+			userWeekScore: status.totalScore,
+			ranking: index + 1,
+			userTeam: status.team?.teamName || "",
+			backgroundColor: status.team?.teamColor || "",
 		}));
 
 		// 5. 응답 DTO 생성
@@ -384,14 +383,13 @@ export class ConquestService {
 
 		// 7. RankingEntryDto 변환 (실제 순위는 offset 기준)
 		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			userId: status.userId,
+			id: status.userId,
 			userName: status.user?.name || "",
-			profileUrl: status.user?.profileUrl || null,
-			totalScore: status.totalScore,
-			rank: offset + index + 1,
-			teamId: status.teamId,
-			teamName: status.team?.teamName || "",
-			teamColor: status.team?.teamColor || "",
+			userImage: status.user?.profileUrl || null,
+			userWeekScore: status.totalScore,
+			ranking: offset + index + 1,
+			userTeam: status.team?.teamName || "",
+			backgroundColor: status.team?.teamColor || "",
 		}));
 
 		// 8. 페이지네이션 메타데이터 계산
@@ -456,14 +454,13 @@ export class ConquestService {
 
 		// 5. RankingEntryDto 변환 (실제 순위는 offset 기준)
 		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			userId: status.userId,
+			id: status.userId,
 			userName: status.user?.name || "",
-			profileUrl: status.user?.profileUrl || null,
-			totalScore: status.totalScore,
-			rank: offset + index + 1,
-			teamId: status.teamId,
-			teamName: status.team?.teamName || "",
-			teamColor: status.team?.teamColor || "",
+			userImage: status.user?.profileUrl || null,
+			userWeekScore: status.totalScore,
+			ranking: offset + index + 1,
+			userTeam: status.team?.teamName || "",
+			backgroundColor: status.team?.teamColor || "",
 		}));
 
 		// 6. 페이지네이션 메타데이터 계산
