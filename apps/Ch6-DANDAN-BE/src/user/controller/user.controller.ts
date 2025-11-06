@@ -59,10 +59,10 @@ export class UserController {
 				},
 				name: {
 					type: "string",
-					description: "사용자 이름 (2-50자)",
+					description: "사용자 이름 (1-7자)",
 					example: "산책러",
-					minLength: 2,
-					maxLength: 50,
+					minLength: 1,
+					maxLength: 7,
 				},
 			},
 			required: ["name"],
@@ -73,7 +73,7 @@ export class UserController {
 		400,
 		"잘못된 요청",
 		"VALIDATION_ERROR",
-		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
+		"이름은 1-7자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
 	)
 	@ApiErrorResponseData(
 		401,

@@ -29,7 +29,7 @@ import { GuestRegisterByTeamNameDto } from "../dto/guest-register-by-team-name.d
 import { RefreshDto } from "../dto/refresh.dto";
 import { AuthService } from "../service/auth.service";
 
-@ApiTags("auth")
+@ApiTags("인증")
 @Controller("auth")
 export class AuthController {
 	constructor(
@@ -59,10 +59,10 @@ export class AuthController {
 				},
 				name: {
 					type: "string",
-					description: "사용자 이름 (2-50자)",
+					description: "사용자 이름 (1-7자)",
 					example: "산책러",
-					minLength: 2,
-					maxLength: 50,
+					minLength: 1,
+					maxLength: 7,
 				},
 				teamId: {
 					type: "string",
@@ -78,7 +78,7 @@ export class AuthController {
 		400,
 		"잘못된 요청",
 		"VALIDATION_ERROR",
-		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
+		"이름은 1-7자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
 	)
 	@ApiErrorResponseData(
 		400,
@@ -173,10 +173,10 @@ export class AuthController {
 				},
 				name: {
 					type: "string",
-					description: "사용자 이름 (2-50자)",
+					description: "사용자 이름 (1-7자)",
 					example: "산책러",
-					minLength: 2,
-					maxLength: 50,
+					minLength: 1,
+					maxLength: 7,
 				},
 				teamName: {
 					type: "string",
@@ -192,7 +192,7 @@ export class AuthController {
 		400,
 		"잘못된 요청",
 		"VALIDATION_ERROR",
-		"이름은 2-50자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
+		"이름은 1-7자 사이여야 하며, 이미지는 5MB 이하여야 합니다.",
 	)
 	@ApiErrorResponseData(
 		404,
