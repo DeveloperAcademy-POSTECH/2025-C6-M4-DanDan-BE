@@ -16,9 +16,9 @@ export class ZoneRepository {
 	/**
 	 * 구역 순서로 정렬하여 전체 구역 조회
 	 */
-	async findAllOrderByZoneOrder(): Promise<Zone[]> {
+	async findAllOrderByZoneId(): Promise<Zone[]> {
 		return await this.repo.find({
-			order: { zoneOrder: "ASC" },
+			order: { id: "ASC" },
 		});
 	}
 

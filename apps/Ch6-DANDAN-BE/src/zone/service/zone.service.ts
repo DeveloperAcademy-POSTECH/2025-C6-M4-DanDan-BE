@@ -13,7 +13,7 @@ export class ZoneService {
 	 * 전체 구역 목록 조회
 	 */
 	async getAllZones(): Promise<ZoneResponseDto[]> {
-		const zones = await this.zoneRepository.findAllOrderByZoneOrder();
+		const zones = await this.zoneRepository.findAllOrderByZoneId();
 
 		return zones.map((zone) => new ZoneResponseDto(zone));
 	}

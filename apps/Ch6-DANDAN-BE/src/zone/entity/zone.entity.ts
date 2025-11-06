@@ -4,7 +4,6 @@ import {
 	Column,
 	CreateDateColumn,
 	Entity,
-	Index,
 	PrimaryGeneratedColumn,
 } from "typeorm";
 
@@ -25,14 +24,6 @@ export class Zone extends GpsEntity {
 	})
 	@Column({ type: "varchar", length: 100, comment: "구역명" })
 	zoneName: string;
-
-	@ApiProperty({
-		description: "표시 순서",
-		example: 1,
-	})
-	@Index()
-	@Column({ type: "int", comment: "표시 순서" })
-	zoneOrder: number;
 
 	@ApiProperty({
 		description: "구간 거리 (km)",
