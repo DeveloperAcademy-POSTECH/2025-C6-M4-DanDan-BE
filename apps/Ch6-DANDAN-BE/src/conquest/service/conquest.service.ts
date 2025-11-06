@@ -1,4 +1,5 @@
 import { PaginationResponseDto } from "@common/dto";
+import { getWeekOfMonth } from "@common/util/date.util";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
@@ -911,27 +912,24 @@ export class ConquestService {
 	/**
 	 * 새로운 정복전 기간 시작
 	 * - 이전 기간 종료 후 자동으로 다음 기간 생성
-	 * - 매주 월요일 05:00에 새 기간 시작
+	 * - 매주 월요일 00:00에 새 기간 시작 (스케줄러 실행 시간과 동일)
+	 * - weekIndex는 해당 월의 주차로 계산 (매월 1주차부터 시작)
 	 */
 	async startNewPeriod(): Promise<ConquestPeriod> {
-		// 1. 마지막 기간 조회
-		const lastPeriod = await this.conquestPeriodRepository.findLastPeriod();
+		// 1. 현재 시간을 기준으로 시작일 설정 (스케줄러가 월요일 00:00에 실행)
+		const startDate = new Date();
+		startDate.setHours(0, 0, 0, 0);
 
-		// 2. 다음 weekIndex 계산
-		const nextWeekIndex = (lastPeriod?.weekIndex || 0) + 1;
+		// 2. weekIndex 계산 (해당 월의 몇 주차)
+		const weekIndex = getWeekOfMonth(startDate);
 
-		// 3. 다음 월요일 05:00 계산
-		const now = new Date();
-		const startDate = this.getNextMonday(now);
-		startDate.setHours(5, 0, 0, 0);
-
-		// 4. 종료일 계산 (시작일 + 7일)
+		// 3. 종료일 계산 (시작일 + 7일)
 		const endDate = new Date(startDate);
 		endDate.setDate(endDate.getDate() + 7);
 
-		// 5. 새 기간 생성
+		// 4. 새 기간 생성
 		return await this.conquestPeriodRepository.create({
-			weekIndex: nextWeekIndex,
+			weekIndex,
 			startDate,
 			endDate,
 			status: "active" as any,
@@ -1082,27 +1080,6 @@ export class ConquestService {
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 	// Aggregation Sync Methods (Phase 3.4)
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-	/**
-	 * 다음 월요일 날짜 계산
-	 * @param from 기준 날짜 (기본값: 현재)
-	 * @returns 다음 월요일 00:00:00
-	 */
-	private getNextMonday(from: Date = new Date()): Date {
-		const date = new Date(from);
-		const dayOfWeek = date.getDay(); // 0 (일요일) ~ 6 (토요일)
-
-		// 월요일까지 남은 일수 계산
-		// 월요일(1)인 경우: 7일 후
-		// 화요일(2)인 경우: 6일 후
-		// 일요일(0)인 경우: 1일 후
-		const daysUntilMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
-
-		date.setDate(date.getDate() + daysUntilMonday);
-		date.setHours(0, 0, 0, 0);
-
-		return date;
-	}
 
 	/**
 	 * Fisher-Yates Shuffle 알고리즘
