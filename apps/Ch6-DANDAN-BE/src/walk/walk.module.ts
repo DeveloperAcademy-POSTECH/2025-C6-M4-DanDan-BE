@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { ConquestModule } from "@/conquest/conquest.module";
+import { ScoreModule } from "@/score/score.module";
 import { UserModule } from "@/user/user.module";
 import { ZoneModule } from "@/zone/zone.module";
 import { WalkController } from "./controller/walk.controller";
@@ -22,6 +23,7 @@ import { WalkService } from "./service/walk.service";
 		ConquestModule,
 		ZoneModule,
 		UserModule,
+		ScoreModule,
 	],
 	controllers: [WalkController],
 	providers: [

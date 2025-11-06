@@ -48,6 +48,7 @@ import Joi from "joi";
 import { WinstonModule } from "nest-winston";
 import { AuthModule } from "@/auth/auth.module";
 import { ConquestModule } from "@/conquest/conquest.module";
+import { ScoreModule } from "@/score/score.module";
 import { StorageModule } from "@/storage/storage.module";
 import { UserModule } from "@/user/user.module";
 import { WalkModule } from "@/walk/walk.module";
@@ -176,6 +177,7 @@ import { ZoneModule } from "@/zone/zone.module";
 		ConquestModule,
 		WalkModule,
 		ZoneModule,
+		ScoreModule,
 	],
 	controllers: [],
 	providers: [

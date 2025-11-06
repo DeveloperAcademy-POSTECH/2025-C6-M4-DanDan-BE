@@ -1,0 +1,63 @@
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { ScoreAcquisition } from "../entity/score-acquisition.entity";
+
+/**
+ * 점수 획득 리포지토리
+ */
+@Injectable()
+export class ScoreAcquisitionRepository {
+	constructor(
+		@InjectRepository(ScoreAcquisition)
+		private readonly repo: Repository<ScoreAcquisition>,
+	) {}
+
+	/**
+	 * 산책 완료 기록 ID로 점수 획득 기록 조회
+	 */
+	async findByWalkCompletionId(
+		walkCompletionId: string,
+	): Promise<ScoreAcquisition | null> {
+		return await this.repo.findOne({
+			where: {
+				walkCompletionId,
+			},
+		});
+	}
+
+	/**
+	 * 사용자의 특정 기간 점수 획득 기록 조회
+	 */
+	async findByUserAndPeriod(
+		userId: string,
+		periodId: string,
+	): Promise<ScoreAcquisition[]> {
+		return await this.repo.find({
+			where: {
+				userId,
+				periodId,
+			},
+			order: {
+				acquiredAt: "DESC",
+			},
+		});
+	}
+
+	/**
+	 * 사용자의 특정 날짜 점수 합계 조회
+	 * @param userId 사용자 ID
+	 * @param date 조회할 날짜 (UTC 기준)
+	 * @returns 해당 날짜의 점수 합계
+	 */
+	async getUserDailyScore(userId: string, date: Date): Promise<number> {
+		const result = await this.repo
+			.createQueryBuilder("sa")
+			.select("COALESCE(SUM(sa.points), 0)", "totalPoints")
+			.where("sa.user_id = :userId", { userId })
+			.andWhere("DATE(sa.acquired_at) = DATE(:date)", { date })
+			.getRawOne<{ totalPoints: string }>();
+
+		return Number.parseInt(result?.totalPoints || "0", 10);
+	}
+}
