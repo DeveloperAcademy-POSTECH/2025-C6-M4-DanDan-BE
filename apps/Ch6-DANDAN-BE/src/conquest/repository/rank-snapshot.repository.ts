@@ -38,6 +38,23 @@ export class RankSnapshotRepository {
 	}
 
 	/**
+	 * 사용자의 전체 히스토리 조회 (페이지네이션, 최신순)
+	 */
+	async findUserHistoryPaginated(
+		userId: string,
+		limit: number,
+		offset: number,
+	): Promise<[RankSnapshot[], number]> {
+		return await this.repo.findAndCount({
+			where: { userId },
+			relations: ["team", "period"],
+			order: { createdAt: "DESC" },
+			take: limit,
+			skip: offset,
+		});
+	}
+
+	/**
 	 * 기간별 전체 랭킹 조회
 	 */
 	async findPeriodRanking(

@@ -3,17 +3,16 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { UserRepository } from "@user/repository/user.repository";
 import { ZoneService } from "@zone/service/zone.service";
 import {
-	ConquestHistoryResponseDto,
-	CurrentPeriodInfoDto,
+	CurrentWeekHistoryDto,
+	HistoryResponseDto,
 	MyMapResponseDto,
 	MyRankResponseDto,
-	PastPeriodDto,
+	PastWeekHistoryDto,
 	RankingEntryDto,
 	TeamRankingResponseDto,
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	TeamsRankingDto,
-	UserInfoDto,
 	ZoneDetailResponseDto,
 	ZoneStatusDto,
 } from "../dto";
@@ -601,27 +600,15 @@ export class ConquestService {
 	}
 
 	/**
-	 * 사용자 정복전 히스토리 조회
+	 * 사용자 정복전 히스토리 조회 (페이지네이션)
 	 */
 	async getUserConquestHistory(
 		userId: string,
-	): Promise<ConquestHistoryResponseDto> {
-		// 1. User 정보 조회
-		const user = await this.userRepository.findById(userId);
-		if (!user) {
-			throw new NotFoundException("사용자를 찾을 수 없습니다.");
-		}
-
-		const userInfo: UserInfoDto = {
-			id: user.id,
-			name: user.name,
-			profileUrl: user.profileUrl || null,
-			totalVictoryCount: user.totalVictoryCount,
-			totalScore: user.totalScore,
-		};
-
-		// 2. 현재 활성 Period 조회 (있으면)
-		let currentPeriodInfo: CurrentPeriodInfoDto | null = null;
+		page = 1,
+		limit = 10,
+	): Promise<HistoryResponseDto> {
+		// 1. 현재 진행 중인 주차 정보 조회
+		let currentWeek: CurrentWeekHistoryDto | null = null;
 		try {
 			const currentPeriod = await this.getCurrentPeriod();
 			const userPeriodStatus =
@@ -631,66 +618,61 @@ export class ConquestService {
 				);
 
 			if (userPeriodStatus) {
-				// 현재 순위 계산 (getMyRank 로직 재활용)
 				const myRank = await this.getMyRank(userId, currentPeriod.id);
 
-				currentPeriodInfo = {
-					periodId: currentPeriod.id,
+				currentWeek = {
+					userWeekScore: userPeriodStatus.totalScore,
+					ranking: myRank.rankInTeam,
 					weekIndex: currentPeriod.weekIndex,
-					teamId: myRank.teamId,
-					teamName: myRank.teamName,
-					teamColor: myRank.teamColor,
-					score: myRank.totalScore,
-					rankInTeam: myRank.rankInTeam,
-					rankOverall: myRank.rankOverall,
+					startDate: currentPeriod.startDate.toISOString(),
+					endDate: currentPeriod.endDate.toISOString(),
+					userTeam: myRank.teamName,
 				};
 			}
 		} catch (_error) {
 			// 현재 진행 중인 기간이 없으면 null
-			currentPeriodInfo = null;
+			currentWeek = null;
 		}
 
-		// 3. RankSnapshot 조회 (과거 히스토리)
-		const rankSnapshots =
-			await this.rankSnapshotRepository.findUserHistory(userId);
+		// 2. 과거 주차 히스토리 조회 (페이지네이션)
+		const offset = (page - 1) * limit;
+		const [rankSnapshots, total] =
+			await this.rankSnapshotRepository.findUserHistoryPaginated(
+				userId,
+				limit,
+				offset,
+			);
 
-		// 4. 각 과거 기간의 PeriodUserMap 조회 (지도 URL)
-		const periodIds = rankSnapshots.map((snapshot) => snapshot.periodId);
-		const userMaps = await Promise.all(
-			periodIds.map((periodId) =>
-				this.periodUserMapRepository.findByPeriodAndUser(periodId, userId),
-			),
+		// 3. PastWeekHistoryDto 변환
+		const pastWeeksData: PastWeekHistoryDto[] = rankSnapshots.map(
+			(snapshot) => ({
+				weekScore: snapshot.finalScore,
+				rank: snapshot.rankInTeam,
+				weekIndex: snapshot.period?.weekIndex || 0,
+				startDate: snapshot.period?.startDate?.toISOString() || "",
+				endDate: snapshot.period?.endDate?.toISOString() || "",
+				teamAtPeriod: snapshot.team?.teamName || "",
+			}),
 		);
 
-		// Map으로 변환 (periodId -> mapImageUrl)
-		const mapUrlMap = new Map<string, string | null>();
-		for (const userMap of userMaps) {
-			if (userMap) {
-				mapUrlMap.set(userMap.periodId, userMap.mapImageUrl);
-			}
-		}
+		// 4. 페이지네이션 메타데이터 계산
+		const totalPages = Math.ceil(total / limit);
+		const hasNext = page < totalPages;
+		const hasPrev = page > 1;
 
-		// 5. PastPeriodDto 변환
-		const pastPeriods: PastPeriodDto[] = rankSnapshots.map((snapshot) => ({
-			periodId: snapshot.periodId,
-			weekIndex: snapshot.period?.weekIndex || 0,
-			teamId: snapshot.teamId,
-			teamName: snapshot.team?.teamName || "",
-			teamColor: snapshot.team?.teamColor || "",
-			finalScore: snapshot.finalScore,
-			rankInTeam: snapshot.rankInTeam,
-			rankOverall: snapshot.rankOverall,
-			zonesConquered: snapshot.zonesConquered,
-			isWinner: snapshot.period?.winningTeamId === snapshot.teamId,
-			isTopContributor: snapshot.isTopContributor,
-			mapImageUrl: mapUrlMap.get(snapshot.periodId) || null,
-		}));
+		const pastWeeks = new PaginationResponseDto<PastWeekHistoryDto>();
+		pastWeeks.data = pastWeeksData;
+		pastWeeks.total = total;
+		pastWeeks.page = page;
+		pastWeeks.limit = limit;
+		pastWeeks.totalPages = totalPages;
+		pastWeeks.hasNext = hasNext;
+		pastWeeks.hasPrev = hasPrev;
 
-		// 6. DTO 조합하여 반환
-		return new ConquestHistoryResponseDto({
-			user: userInfo,
-			currentPeriod: currentPeriodInfo,
-			pastPeriods,
+		// 5. 응답 DTO 반환
+		return new HistoryResponseDto({
+			currentWeek,
+			pastWeeks,
 		});
 	}
 

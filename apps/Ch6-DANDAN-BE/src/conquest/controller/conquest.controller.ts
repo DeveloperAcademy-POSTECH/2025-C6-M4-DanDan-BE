@@ -24,8 +24,8 @@ import {
 	ApiTags,
 } from "@nestjs/swagger";
 import {
-	ConquestHistoryResponseDto,
 	CurrentPeriodResponseDto,
+	HistoryResponseDto,
 	MyMapResponseDto,
 	MyRankResponseDto,
 	OverallRankingResponseDto,
@@ -399,24 +399,53 @@ export class ConquestController {
 		return await this.conquestService.getMyRank(user.id, targetPeriodId);
 	}
 
-	@Get("users/:userId/history")
-	@Public()
+	@Get("users/history")
+	@ApiBearerAuth("access-token")
 	@ApiOperation({
-		summary: "사용자 정복전 히스토리 조회",
-		description:
-			"특정 사용자의 정복전 히스토리를 조회합니다. 현재 진행 중인 기간과 과거 기간들의 기록을 포함합니다.",
+		summary: "사용자 시즌 히스토리 조회 (페이지네이션)",
+		description: `
+      특정 사용자의 시즌 히스토리를 조회합니다.
+      - 현재 진행 중인 주차 정보 (currentWeek): userWeekScore, ranking, weekIndex, startDate, endDate, userTeam
+      - 과거 주차 히스토리 (pastWeeks): 페이지네이션 적용, 최신순 정렬
+      - 현재 진행 중인 기간이 없으면 currentWeek는 null
+    `,
 	})
-	@ApiParam({
-		name: "userId",
-		description: "사용자 ID",
-		example: "550e8400-e29b-41d4-a716-446655440000",
+	@ApiQuery({
+		name: "page",
+		required: false,
+		type: Number,
+		description: "페이지 번호 (기본값: 1)",
+		example: 1,
 	})
-	@ApiOkResponseData(ConquestHistoryResponseDto, "히스토리 조회 성공")
-	@ApiErrorResponseData(404, "사용자를 찾을 수 없습니다")
+	@ApiQuery({
+		name: "limit",
+		required: false,
+		type: Number,
+		description: "페이지당 항목 수 (기본값: 10, 최대: 50)",
+		example: 10,
+	})
+	@ApiOkResponseData(HistoryResponseDto, "히스토리 조회 성공")
+	@ApiErrorResponseData(
+		400,
+		"잘못된 요청",
+		"INVALID_LIMIT",
+		"limit는 1-50 사이여야 합니다.",
+	)
 	async getUserConquestHistory(
-		@Param("userId") userId: string,
-	): Promise<ConquestHistoryResponseDto> {
-		return await this.conquestService.getUserConquestHistory(userId);
+		@CurrentUser() user: { id: string },
+		@Query("page", new DefaultValuePipe(1), ParseIntPipe) page: number = 1,
+		@Query("limit", new DefaultValuePipe(10), ParseIntPipe) limit: number = 10,
+	): Promise<HistoryResponseDto> {
+		// limit 검증 (최대 50)
+		if (limit > 50) {
+			throw new BadRequestException("limit는 1-50 사이여야 합니다.");
+		}
+
+		return await this.conquestService.getUserConquestHistory(
+			user.id,
+			page,
+			limit,
+		);
 	}
 
 	@Get("my-map")
