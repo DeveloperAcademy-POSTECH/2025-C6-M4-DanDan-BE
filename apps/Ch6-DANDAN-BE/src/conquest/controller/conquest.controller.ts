@@ -280,6 +280,7 @@ export class ConquestController {
 		);
 	}
 
+	// TODO: 추후에 제거될 예정
 	@Get("rankings/team")
 	@Public()
 	@ApiOperation({
@@ -342,6 +343,7 @@ export class ConquestController {
 		});
 	}
 
+	// TODO: 추후에 제거될 예정
 	@Get("rankings/overall")
 	@Public()
 	@ApiOperation({
