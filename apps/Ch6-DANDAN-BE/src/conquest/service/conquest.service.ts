@@ -78,6 +78,20 @@ export class ConquestService {
 	}
 
 	/**
+	 * 팀 이름으로 팀 조회
+	 * @param teamName - 팀 이름 (예: "백팀", "청팀")
+	 * @returns 팀 정보
+	 * @throws NotFoundException - 존재하지 않는 팀
+	 */
+	async getTeamByName(teamName: string): Promise<Team> {
+		const team = await this.teamRepository.findByTeamName(teamName);
+		if (!team) {
+			throw new NotFoundException(`존재하지 않는 팀입니다: ${teamName}`);
+		}
+		return team;
+	}
+
+	/**
 	 * 사용자의 특정 기간 상태 조회 (팀 배정 정보 포함)
 	 */
 	async getUserPeriodStatus(
