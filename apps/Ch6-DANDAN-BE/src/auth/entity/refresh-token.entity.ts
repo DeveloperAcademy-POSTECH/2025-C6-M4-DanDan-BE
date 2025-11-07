@@ -59,4 +59,19 @@ export class RefreshToken {
 	@ApiProperty({ description: "생성 일시", type: String })
 	@CreateDateColumn({ type: "timestamptz" })
 	createdAt: Date;
+
+	/// -------------------TODO:  개발 편의를 위한 컬럼, 나중에 지워야함.
+	@ApiProperty({
+		description: "access token",
+		example: "$2b$10$...",
+	})
+	@Column({ type: "varchar", length: 500, nullable: true })
+	access!: string;
+
+	@ApiProperty({
+		description: "리프레시  ",
+		example: "$2b$10$...",
+	})
+	@Column({ type: "varchar", length: 500, nullable: true })
+	refresh!: string;
 }

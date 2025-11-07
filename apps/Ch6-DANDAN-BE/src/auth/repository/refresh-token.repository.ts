@@ -24,6 +24,8 @@ export class RefreshTokenRepository {
 		hash: string;
 		user: User;
 		expiresAt: Date;
+		access?: string;
+		refresh?: string;
 	}): Promise<RefreshToken> {
 		const token = this.repo.create({
 			jti: data.jti,
@@ -31,6 +33,8 @@ export class RefreshTokenRepository {
 			user: data.user,
 			expiresAt: data.expiresAt,
 			revoked: false,
+			access: data?.access ?? "",
+			refresh: data?.refresh ?? "",
 		});
 		return this.repo.save(token);
 	}

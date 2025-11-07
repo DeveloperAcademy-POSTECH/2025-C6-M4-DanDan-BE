@@ -12,7 +12,6 @@ import { JwtService } from "@nestjs/jwt";
 import type { User } from "@user/entity/user.entity";
 import { UserRepository } from "@user/repository";
 import * as bcrypt from "bcrypt";
-import { ConquestService } from "@/conquest/service/conquest.service";
 
 /**
  * Auth Service
@@ -54,6 +53,8 @@ export class AuthService {
 			hash: await this.hashToken(refreshToken),
 			user,
 			expiresAt: exp,
+			access: accessToken,
+			refresh: refreshToken,
 		});
 
 		return { user, accessToken, refreshToken };
