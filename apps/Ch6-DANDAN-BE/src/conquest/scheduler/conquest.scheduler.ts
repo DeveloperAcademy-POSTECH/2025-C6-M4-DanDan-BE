@@ -87,7 +87,7 @@ export class ConquestScheduler {
 		timeZone: "Asia/Seoul",
 	})
 	async handleAggregationSync() {
-		this.logger.debug("=== Aggregation Sync Started ===");
+		this.logger.log("=== Aggregation Sync Started ===");
 		try {
 			// 1. 현재 활성 기간 조회
 			const currentPeriod = await this.conquestService.getCurrentPeriod();
@@ -95,7 +95,7 @@ export class ConquestScheduler {
 			// 2. 모든 집계 테이블 동기화
 			await this.conquestService.syncAllAggregations(currentPeriod.id);
 
-			this.logger.debug(
+			this.logger.log(
 				`Aggregation sync completed for period ${currentPeriod.id} (Week ${currentPeriod.weekIndex})`,
 			);
 		} catch (error) {
@@ -117,7 +117,7 @@ export class ConquestScheduler {
 		timeZone: "Asia/Seoul",
 	})
 	async handleCacheWarmup() {
-		this.logger.debug("=== Cache Warmup Started ===");
+		this.logger.log("=== Cache Warmup Started ===");
 		try {
 			// 1. 현재 활성 기간 조회
 			const currentPeriod = await this.conquestService.getCurrentPeriod();
@@ -155,7 +155,7 @@ export class ConquestScheduler {
 			// 7. 모든 워밍업 작업 실행 (병렬)
 			await Promise.allSettled(warmupPromises);
 
-			this.logger.debug(
+			this.logger.log(
 				`Cache warmup completed for ${teams.length} teams + overall ranking + teams ranking + zone status`,
 			);
 		} catch (error) {
@@ -173,7 +173,7 @@ export class ConquestScheduler {
 		timeZone: "Asia/Seoul",
 	})
 	async handleDailyCleanup() {
-		this.logger.debug("=== Daily Cleanup Started ===");
+		this.logger.log("=== Daily Cleanup Started ===");
 		try {
 			// TODO: Phase 4 - daily_zone_check 테이블 구현 후 정리 로직 추가
 			// NOTE: 이건 데이터 분석을 위해서 따로 데이터로 백업해도 괜찮을듯
@@ -182,7 +182,7 @@ export class ConquestScheduler {
 			// TODO: Phase 4 - Redis 캐시 정리 (필요 시)
 			// 예: await this.cacheService.cleanupExpiredKeys();
 
-			this.logger.debug("Daily cleanup completed (no-op for now)");
+			this.logger.log("Daily cleanup completed (no-op for now)");
 		} catch (error) {
 			this.logger.error(`Daily cleanup failed: ${error.message}`, error.stack);
 		}
