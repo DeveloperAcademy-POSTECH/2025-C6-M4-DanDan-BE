@@ -11,7 +11,7 @@ describe("ZoneService", () => {
 	beforeEach(async () => {
 		// Mock Repository
 		const mockRepository = {
-			findAllOrderByZoneOrder: jest.fn(),
+			findAllOrderByZoneId: jest.fn(),
 			findByZoneId: jest.fn(),
 		};
 
@@ -40,7 +40,6 @@ describe("ZoneService", () => {
 				{
 					id: 1,
 					zoneName: "상생숲길 1-4",
-					zoneOrder: 1,
 					startLatitude: 36.002224,
 					startLongitude: 129.315526,
 					endLatitude: 36.005124,
@@ -51,7 +50,6 @@ describe("ZoneService", () => {
 				{
 					id: 2,
 					zoneName: "상생숲길 5-8",
-					zoneOrder: 2,
 					startLatitude: 36.005124,
 					startLongitude: 129.318426,
 					endLatitude: 36.008024,
@@ -62,7 +60,6 @@ describe("ZoneService", () => {
 				{
 					id: 3,
 					zoneName: "상생숲길 9-12",
-					zoneOrder: 3,
 					startLatitude: 36.008024,
 					startLongitude: 129.321326,
 					endLatitude: 36.010924,
@@ -71,7 +68,7 @@ describe("ZoneService", () => {
 					createdAt: new Date("2025-10-16T01:26:00.123Z"),
 				},
 			];
-			repository.findAllOrderByZoneOrder.mockResolvedValue(mockZones as Zone[]);
+			repository.findAllOrderByZoneId.mockResolvedValue(mockZones as Zone[]);
 
 			// Act
 			const result = await service.getAllZones();
@@ -82,12 +79,12 @@ describe("ZoneService", () => {
 			expect(result[0].zoneName).toBe("상생숲길 1-4");
 			expect(result[1].id).toBe(2);
 			expect(result[2].id).toBe(3);
-			expect(repository.findAllOrderByZoneOrder).toHaveBeenCalledTimes(1);
+			expect(repository.findAllOrderByZoneId).toHaveBeenCalledTimes(1);
 		});
 
 		it("구역이 없으면 빈 배열을 반환해야 한다", async () => {
 			// Arrange
-			repository.findAllOrderByZoneOrder.mockResolvedValue([]);
+			repository.findAllOrderByZoneId.mockResolvedValue([]);
 
 			// Act
 			const result = await service.getAllZones();
@@ -95,7 +92,7 @@ describe("ZoneService", () => {
 			// Assert
 			expect(result).toEqual([]);
 			expect(result).toHaveLength(0);
-			expect(repository.findAllOrderByZoneOrder).toHaveBeenCalledTimes(1);
+			expect(repository.findAllOrderByZoneId).toHaveBeenCalledTimes(1);
 		});
 
 		it("Zone 엔티티를 ZoneResponseDto로 올바르게 변환해야 한다", async () => {
@@ -103,7 +100,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 1,
 				zoneName: "상생숲길 1-4",
-				zoneOrder: 1,
 				startLatitude: 36.002224,
 				startLongitude: 129.315526,
 				endLatitude: 36.005124,
@@ -111,7 +107,7 @@ describe("ZoneService", () => {
 				distanceKm: 1.5,
 				createdAt: new Date("2025-10-16T01:26:00.123Z"),
 			};
-			repository.findAllOrderByZoneOrder.mockResolvedValue([mockZone as Zone]);
+			repository.findAllOrderByZoneId.mockResolvedValue([mockZone as Zone]);
 
 			// Act
 			const result = await service.getAllZones();
@@ -121,7 +117,6 @@ describe("ZoneService", () => {
 			expect(result[0]).toMatchObject({
 				id: 1,
 				zoneName: "상생숲길 1-4",
-				zoneOrder: 1,
 				startLatitude: 36.002224,
 				startLongitude: 129.315526,
 				endLatitude: 36.005124,
@@ -136,7 +131,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 2,
 				zoneName: "상생숲길 5-8",
-				zoneOrder: 2,
 				startLatitude: null,
 				startLongitude: null,
 				endLatitude: null,
@@ -144,7 +138,7 @@ describe("ZoneService", () => {
 				distanceKm: null,
 				createdAt: new Date("2025-10-16T01:26:00.123Z"),
 			};
-			repository.findAllOrderByZoneOrder.mockResolvedValue([mockZone as Zone]);
+			repository.findAllOrderByZoneId.mockResolvedValue([mockZone as Zone]);
 
 			// Act
 			const result = await service.getAllZones();
@@ -165,7 +159,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 1,
 				zoneName: "상생숲길 1-4",
-				zoneOrder: 1,
 				startLatitude: 36.002224,
 				startLongitude: 129.315526,
 				endLatitude: 36.005124,
@@ -205,7 +198,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 5,
 				zoneName: "상생숲길 17-20",
-				zoneOrder: 5,
 				startLatitude: 36.015124,
 				startLongitude: 129.330426,
 				endLatitude: 36.018024,
@@ -222,7 +214,6 @@ describe("ZoneService", () => {
 			expect(result).toMatchObject({
 				id: 5,
 				zoneName: "상생숲길 17-20",
-				zoneOrder: 5,
 				startLatitude: 36.015124,
 				startLongitude: 129.330426,
 				endLatitude: 36.018024,
@@ -237,7 +228,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 3,
 				zoneName: "상생숲길 9-12",
-				zoneOrder: 3,
 				startLatitude: null,
 				startLongitude: null,
 				endLatitude: null,
@@ -264,7 +254,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 1,
 				zoneName: "상생숲길 1-4",
-				zoneOrder: 1,
 				startLatitude: 36.002224,
 				startLongitude: 129.315526,
 				endLatitude: 36.005124,
@@ -287,7 +276,6 @@ describe("ZoneService", () => {
 			const mockZone: Partial<Zone> = {
 				id: 15,
 				zoneName: "상생숲길 57-60",
-				zoneOrder: 15,
 				startLatitude: 36.042224,
 				startLongitude: 129.355526,
 				endLatitude: 36.045124,

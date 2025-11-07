@@ -81,6 +81,22 @@ export class ConquestController {
 		});
 	}
 
+	@Get("periods/latest-completed/results")
+	@Public()
+	@ApiOperation({
+		summary: "직전 완료 게임주기 결과 조회",
+		description:
+			"가장 최근에 완료된 게임 주기의 결과를 조회합니다. 승리 팀, 점령 구역 수, 상위 15명 기여자 정보를 포함합니다.",
+	})
+	@ApiOkResponseData(
+		PeriodResultResponseDto,
+		"직전 완료 게임주기 결과 조회 성공",
+	)
+	@ApiErrorResponseData(404, "완료된 정복전 기간을 찾을 수 없습니다")
+	async getLatestCompletedPeriodResult(): Promise<PeriodResultResponseDto> {
+		return await this.conquestService.getLatestCompletedPeriodResult();
+	}
+
 	@Get("periods/:periodId/results")
 	@Public()
 	@ApiOperation({

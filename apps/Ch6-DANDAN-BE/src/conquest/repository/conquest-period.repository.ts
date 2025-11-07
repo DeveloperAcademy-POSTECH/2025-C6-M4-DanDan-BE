@@ -64,6 +64,18 @@ export class ConquestPeriodRepository {
 	}
 
 	/**
+	 * 가장 최근에 완료된 정복전 기간 조회 (승리 팀 포함)
+	 * - status = 'completed'인 주기 중 endDate 기준 내림차순 정렬
+	 */
+	async findLatestCompletedPeriod(): Promise<ConquestPeriod | null> {
+		return await this.repo.findOne({
+			where: { status: ConquestPeriodStatus.COMPLETED },
+			order: { endDate: "DESC" },
+			relations: ["winningTeam"],
+		});
+	}
+
+	/**
 	 * 정복전 기간 생성
 	 */
 	async create(data: {

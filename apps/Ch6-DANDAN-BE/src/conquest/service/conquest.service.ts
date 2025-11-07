@@ -77,6 +77,20 @@ export class ConquestService {
 	}
 
 	/**
+	 * 가장 최근에 완료된 정복전 기간 조회
+	 */
+	async getLatestCompletedPeriod(): Promise<ConquestPeriod> {
+		const latestCompletedPeriod =
+			await this.conquestPeriodRepository.findLatestCompletedPeriod();
+
+		if (!latestCompletedPeriod) {
+			throw new NotFoundException("완료된 정복전 기간을 찾을 수 없습니다.");
+		}
+
+		return latestCompletedPeriod;
+	}
+
+	/**
 	 * 전체 팀 목록 조회
 	 */
 	async getAllTeams(): Promise<Team[]> {
@@ -865,10 +879,11 @@ export class ConquestService {
 
 	/**
 	 * 정복전 기간 종료 및 승자 결정
-	 * - 매주 월요일 05:00 실행
+	 * - 매주 월요일 00:00 실행
 	 * - 각 구역의 leading team을 기준으로 점령 수 계산
 	 * - 가장 많은 구역을 점령한 팀이 승리
 	 */
+	// TODO: 여기에서 제대로 집계를 하는지 확인할 필요가 있음
 	async completePeriod(periodId: string): Promise<void> {
 		// 1. Period 조회
 		const period = await this.conquestPeriodRepository.findById(periodId);
@@ -1181,6 +1196,17 @@ export class ConquestService {
 			winningTeam,
 			topContributors,
 		};
+	}
+
+	/**
+	 * 가장 최근 완료된 게임 주기 결과 조회
+	 * - 내부적으로 getLatestCompletedPeriod()와 getPeriodResult()를 재사용
+	 * @returns 가장 최근 완료 주기의 결과 정보
+	 * @throws NotFoundException - 완료된 주기가 없는 경우
+	 */
+	async getLatestCompletedPeriodResult(): Promise<PeriodResultResponseDto> {
+		const latestCompletedPeriod = await this.getLatestCompletedPeriod();
+		return await this.getPeriodResult(latestCompletedPeriod.id);
 	}
 
 	/**
