@@ -504,6 +504,9 @@ export class ConquestController {
 		if (limit > 50) {
 			throw new BadRequestException("limit는 1-50 사이여야 합니다.");
 		}
+		if (page < 1) {
+			throw new BadRequestException("page는 1 이상이어야 합니다.");
+		}
 
 		return await this.conquestService.getUserConquestHistory(
 			user.id,
