@@ -97,6 +97,36 @@ export class RankSnapshotRepository {
 	}
 
 	/**
+	 * 기간별 상위 기여자 조회 (전체 순위 기준 상위 15명)
+	 */
+	async findTopContributors(periodId: string): Promise<RankSnapshot[]> {
+		return await this.repo.find({
+			where: { periodId, isTopContributor: true },
+			relations: ["user", "team"],
+			order: { rankOverall: "ASC" },
+		});
+	}
+
+	/**
+	 * 우승한 팀 내에서 상위 기여자 조회 (팀 내 순위 기준)
+	 * @param periodId - 조회할 주기 ID
+	 * @param winningTeamId - 우승한 팀 ID
+	 * @param limit - 조회할 인원 수 (기본값: 15명)
+	 */
+	async findTopContributorsByWinningTeam(
+		periodId: string,
+		winningTeamId: string,
+		limit = 15,
+	): Promise<RankSnapshot[]> {
+		return await this.repo.find({
+			where: { periodId, teamId: winningTeamId },
+			relations: ["user"],
+			order: { rankInTeam: "ASC" },
+			take: limit,
+		});
+	}
+
+	/**
 	 * 랭킹 스냅샷 일괄 생성
 	 */
 	async createMany(

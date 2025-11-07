@@ -16,12 +16,15 @@ import {
 	MyMapResponseDto,
 	MyRankResponseDto,
 	PastWeekHistoryDto,
+	PeriodResultResponseDto,
 	RankingEntryDto,
 	TeamRankingResponseDto,
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	TeamsRankingDto,
+	TopContributorDto,
 	UploadMapResponseDto,
+	WinningTeamDto,
 	ZoneDetailResponseDto,
 	ZoneStatusDto,
 } from "../dto";
@@ -263,7 +266,7 @@ export class ConquestService {
 		return result;
 	}
 
-	// todo: 이후 페이지네이션이 되는 랭킹 조회 / 자기 랭킹 중심으로 조회할 수 있는 랭킹 조회 API 고려하기
+	// todo: 자기 랭킹 중심으로 조회할 수 있는 랭킹 조회 API 고려하기
 
 	/**
 	 * 팀 랭킹 조회 (상위 100명)
@@ -1020,56 +1023,6 @@ export class ConquestService {
 	}
 
 	/**
-	 * 모든 사용자에게 팀 재배정
-	 * - 새 기간 시작 시 모든 사용자를 무작위로 팀 배정
-	 * - Fisher-Yates Shuffle 사용하여 공정한 분배
-	 *
-	 * @deprecated 기획 변경으로 사용하지 않음. copyTeamAssignmentsToNewPeriod() 사용
-	 */
-	async reassignAllUsersToTeams(periodId: string): Promise<void> {
-		// 1. 모든 사용자 조회
-		const allUsers = await this.userRepository.findAll();
-
-		if (allUsers.length === 0) {
-			return; // 사용자가 없으면 종료
-		}
-
-		// 2. 모든 팀 조회
-		const teams = await this.teamRepository.findAllTeams();
-
-		if (teams.length === 0) {
-			throw new NotFoundException("배정 가능한 팀이 없습니다.");
-		}
-
-		// 3. Fisher-Yates Shuffle로 사용자 섞기
-		const shuffledUsers = this.shuffleArray([...allUsers]);
-
-		// 4. 팀 크기 계산 (균등 분배)
-		const teamSize = Math.ceil(shuffledUsers.length / teams.length);
-
-		// 5. UserPeriodStatus 생성 데이터 준비
-		const assignments: Array<{
-			userId: string;
-			periodId: string;
-			teamId: string;
-			totalScore: number;
-		}> = [];
-
-		for (let i = 0; i < shuffledUsers.length; i++) {
-			const teamIndex = Math.floor(i / teamSize) % teams.length;
-			assignments.push({
-				userId: shuffledUsers[i].id,
-				periodId,
-				teamId: teams[teamIndex].id,
-				totalScore: 0,
-			});
-		}
-
-		// 6. 배치 삽입 (성능 최적화)
-		await this.userPeriodStatusRepository.createMany(assignments);
-	}
-
-	/**
 	 * 이전 주기의 팀 배정을 새 주기로 복사
 	 * - 기획 변경: 주기마다 팀 재배정하지 않고 기존 팀 유지
 	 * - 새 주기에 UserPeriodStatus만 생성 (totalScore=0 초기화)
@@ -1165,18 +1118,69 @@ export class ConquestService {
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 	/**
-	 * Fisher-Yates Shuffle 알고리즘
-	 * - 배열을 무작위로 섞음 (공정한 분배)
+	 * 게임 주기 결과 조회
+	 * - 완료된 주기의 승리 팀, 점령 구역 수, 우승 팀 내 상위 15명 기여자 정보 반환
+	 * @param periodId - 조회할 주기 ID
+	 * @returns 주기 결과 정보
+	 * @throws NotFoundException - 존재하지 않는 주기
+	 * @throws BadRequestException - 완료되지 않은 주기
 	 */
-	private shuffleArray<T>(array: T[]): T[] {
-		const shuffled = [...array];
+	async getPeriodResult(periodId: string): Promise<PeriodResultResponseDto> {
+		// 1. 주기 조회 및 검증
+		const period =
+			await this.conquestPeriodRepository.findByIdWithWinningTeam(periodId);
 
-		for (let i = shuffled.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
-			[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+		if (!period) {
+			throw new NotFoundException(
+				`존재하지 않는 정복전 주기입니다: ${periodId}`,
+			);
 		}
 
-		return shuffled;
+		if (period.status !== "completed") {
+			throw new BadRequestException(
+				"완료되지 않은 주기입니다. 주기가 종료된 후 결과를 조회할 수 있습니다.",
+			);
+		}
+
+		if (!period.winningTeam) {
+			throw new NotFoundException(
+				"승리 팀 정보를 찾을 수 없습니다. 관리자에게 문의하세요.",
+			);
+		}
+
+		// 2. 승리 팀이 점령한 구역 수 계산
+		const conqueredZones =
+			await this.zoneConquestStatusRepository.countByPeriodAndTeam(
+				periodId,
+				period.winningTeam.id,
+			);
+
+		// 3. 우승한 팀 내에서 상위 15명 기여자 조회 (팀 내 순위 기준)
+		const topContributorSnapshots =
+			await this.rankSnapshotRepository.findTopContributorsByWinningTeam(
+				periodId,
+				period.winningTeam.id,
+			);
+
+		const topContributors: TopContributorDto[] = topContributorSnapshots.map(
+			(snapshot) => ({
+				profileUrl: snapshot.user.profileUrl,
+				rankInTeam: snapshot.rankInTeam,
+			}),
+		);
+
+		// 4. 승리 팀 DTO 구성
+		const winningTeam: WinningTeamDto = {
+			teamName: period.winningTeam.teamName,
+			teamColor: period.winningTeam.teamColor,
+			conqueredZones,
+		};
+
+		// 5. 응답 DTO 구성
+		return {
+			winningTeam,
+			topContributors,
+		};
 	}
 
 	/**

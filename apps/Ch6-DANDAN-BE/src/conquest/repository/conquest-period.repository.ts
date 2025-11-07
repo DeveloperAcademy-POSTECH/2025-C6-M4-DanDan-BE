@@ -26,6 +26,16 @@ export class ConquestPeriodRepository {
 	}
 
 	/**
+	 * ID로 정복전 기간 조회 (승리 팀 포함)
+	 */
+	async findByIdWithWinningTeam(id: string): Promise<ConquestPeriod | null> {
+		return await this.repo.findOne({
+			where: { id },
+			relations: ["winningTeam"],
+		});
+	}
+
+	/**
 	 * 현재 활성화된 정복전 기간 조회
 	 */
 	async findActivePeriod(): Promise<ConquestPeriod | null> {

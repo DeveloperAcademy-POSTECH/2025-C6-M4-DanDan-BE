@@ -30,7 +30,7 @@ import { UpdateProfileDto } from "@user/dto/update-profile.dto";
 import { UserService } from "@user/service/user.service";
 import { StorageService } from "@/storage/service/storage.service";
 
-@ApiTags("user")
+@ApiTags("사용자")
 @ApiBearerAuth("access-token")
 @Controller("user")
 export class UserController {

@@ -52,6 +52,18 @@ export class ZoneConquestStatusRepository {
 	}
 
 	/**
+	 * 특정 팀이 점령한 구역 수 카운트
+	 */
+	async countByPeriodAndTeam(
+		periodId: string,
+		teamId: string,
+	): Promise<number> {
+		return await this.repo.count({
+			where: { periodId, leadingTeamId: teamId },
+		});
+	}
+
+	/**
 	 * ZoneConquestStatus Upsert (Insert or Update)
 	 */
 	async upsert(data: {

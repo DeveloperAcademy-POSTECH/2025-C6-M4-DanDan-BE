@@ -40,6 +40,7 @@ import {
 	MyMapResponseDto,
 	MyRankResponseDto,
 	OverallRankingResponseDto,
+	PeriodResultResponseDto,
 	RankingEntryDto,
 	SimpleZoneStatusDto,
 	TeamDto,
@@ -78,6 +79,30 @@ export class ConquestController {
 			status: period.status,
 			winningTeamId: period.winningTeamId,
 		});
+	}
+
+	@Get("periods/:periodId/results")
+	@Public()
+	@ApiOperation({
+		summary: "게임 주기 결과 조회",
+		description:
+			"완료된 게임 주기의 결과를 조회합니다. 승리 팀, 점령 구역 수, 상위 15명 기여자 정보를 포함합니다.",
+	})
+	@ApiParam({
+		name: "periodId",
+		description: "조회할 정복전 주기 ID (UUID)",
+		example: "550e8400-e29b-41d4-a716-446655440000",
+	})
+	@ApiOkResponseData(PeriodResultResponseDto, "게임 주기 결과 조회 성공")
+	@ApiErrorResponseData(404, "존재하지 않는 정복전 주기입니다")
+	@ApiErrorResponseData(
+		400,
+		"완료되지 않은 주기입니다. 주기가 종료된 후 결과를 조회할 수 있습니다.",
+	)
+	async getPeriodResult(
+		@Param("periodId") periodId: string,
+	): Promise<PeriodResultResponseDto> {
+		return await this.conquestService.getPeriodResult(periodId);
 	}
 
 	@Get("main-map")

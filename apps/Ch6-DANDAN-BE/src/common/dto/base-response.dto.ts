@@ -41,6 +41,13 @@ export class MetaDto {
 	requestId?: string;
 
 	@ApiProperty({
+		description: "요청 처리 소요 시간 (ms)",
+		example: "123",
+		required: false,
+	})
+	durationMs?: Date;
+
+	@ApiProperty({
 		description: "API 버전",
 		example: "1.0.0",
 		required: false,
