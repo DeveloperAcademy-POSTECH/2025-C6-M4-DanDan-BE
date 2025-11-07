@@ -48,12 +48,10 @@ import {
 	TeamStatsResponseDto,
 	TeamsRankingResponseDto,
 	UploadMapResponseDto,
-	ZoneConquestStatusResponseDto,
 	ZoneDetailResponseDto,
 } from "../dto";
 import { ConquestService } from "../service/conquest.service";
 
-// todo: 전반적으로 확인했을 때, 불필요해보이는 값들도 있는 거 같음. 추후에 수정하기
 // todo: 점수를 얻지 않은 경우의 팀, 개인도 디폴트 점수 0을 넣어둬야할 필요가 있어보임
 
 @ApiTags("정복전")
@@ -304,6 +302,7 @@ export class ConquestController {
 	@ApiOperation({
 		summary: "팀 랭킹 조회",
 		description: "특정 팀의 랭킹을 조회합니다. 상위 100명까지 제공됩니다.",
+		deprecated: true,
 	})
 	@ApiQuery({
 		name: "periodId",
@@ -367,6 +366,7 @@ export class ConquestController {
 	@ApiOperation({
 		summary: "전체 랭킹 조회",
 		description: "전체 사용자의 랭킹을 조회합니다. 상위 100명까지 제공됩니다.",
+		deprecated: true,
 	})
 	@ApiQuery({
 		name: "periodId",

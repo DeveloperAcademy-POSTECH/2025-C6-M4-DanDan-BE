@@ -31,8 +31,12 @@ export class TeamConquestDto {
  */
 export class MainMapViewResponseDto extends BaseDto {
 	@ApiProperty({
-		description: "팀별 점령 상태",
+		description: "팀별 점령 상태 (점령 구역 수 내림차순 정렬)",
 		type: [TeamConquestDto],
+		example: [
+			{ teamName: "white", conqueredZones: 8 },
+			{ teamName: "blue", conqueredZones: 7 },
+		],
 	})
 	@IsArray()
 	@ValidateNested({ each: true })
@@ -48,7 +52,7 @@ export class MainMapViewResponseDto extends BaseDto {
 	userDailyScore!: number;
 
 	@ApiProperty({
-		description: "정복전 시작 날짜",
+		description: "정복전 시작 날짜 (ISO 8601 형식)",
 		type: String,
 		example: "2025-11-04T05:00:00.000Z",
 	})
@@ -56,7 +60,7 @@ export class MainMapViewResponseDto extends BaseDto {
 	startDate!: Date;
 
 	@ApiProperty({
-		description: "정복전 종료 날짜",
+		description: "정복전 종료 날짜 (ISO 8601 형식)",
 		type: String,
 		example: "2025-11-11T05:00:00.000Z",
 	})
