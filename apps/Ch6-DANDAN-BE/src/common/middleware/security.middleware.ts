@@ -93,8 +93,11 @@ export class SecurityMiddleware implements NestMiddleware {
 			"geolocation=(), microphone=(), camera=()",
 		);
 
-		// 요청 정보 로깅 (민감한 정보 제외)
-		this.logger.log(`${req.method} ${req.url} - ${req.ip} - ${userAgent}`);
+		// Docker healthcheck 로그 필터링 (로그 노이즈 방지)
+		if (!req.url.includes("/health/docker")) {
+			// 요청 정보 로깅 (민감한 정보 제외)
+			this.logger.log(`${req.method} ${req.url} - ${req.ip} - ${userAgent}`);
+		}
 
 		next();
 	}
