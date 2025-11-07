@@ -26,6 +26,11 @@ export class LoggingInterceptor implements NestInterceptor {
 		const userAgent = headers["user-agent"] || "";
 		const startTime = Date.now();
 
+		// Docker healthcheck 로그/메트릭 필터링 (로그 노이즈 방지)
+		if (url.includes("/health/docker")) {
+			return next.handle();
+		}
+
 		// Logger 존재 확인
 		if (!this.logger) {
 			console.warn("Winston logger not available, using console.log");
