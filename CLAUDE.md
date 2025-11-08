@@ -179,7 +179,7 @@ Ch6-DANDAN-BE/
 ```
 
 ### Game Mechanics
-- **Period**: 1 week cycle (starts every Monday 05:00)
+- **Period**: 1 week cycle (starts every Monday 00:00)
 - **Teams**: White Team, Blue Team (random assignment)
 - **Zones**: 15 zones in railway forest
 - **Victory Condition**: Team that conquers most zones
@@ -467,8 +467,8 @@ export class ConquestScheduler {
     });
   }
 
-  // Every Monday 05:00 - Period transition
-  @Cron('0 5 * * 1')
+  // Every Monday 00:00 - Period transition
+  @Cron('0 0 * * 1')
   async transitionPeriod() {
     await this.completePeriod();
     await this.generateTeamMapImages();
@@ -920,7 +920,7 @@ await refreshTokenRepo.update({ jti }, { revoked: true });
 **Purpose**: Manage 1-week game cycles and winning teams
 
 **Lifecycle**:
-1. Every Monday 05:00: Start new period
+1. Every Monday 00:00: Start new period
 2. During period: Users walk → earn scores
 3. Period end: Determine winner → Create snapshot
 
@@ -931,7 +931,7 @@ async startNewPeriod(): Promise<ConquestPeriod> {
   const lastPeriod = await this.findOne({ order: { week_index: 'DESC' } });
   const weekIndex = (lastPeriod?.week_index || 0) + 1;
   const startDate = this.getNextMonday();
-  startDate.setHours(5, 0, 0, 0);
+  startDate.setHours(0, 0, 0, 0);
   const endDate = new Date(startDate);
   endDate.setDate(endDate.getDate() + 7);
 
@@ -1515,7 +1515,7 @@ Response:
 // Period Start: Assign All Users
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-@Cron('0 5 * * 1')  // Every Monday 05:00
+@Cron('0 0 * * 1')  // Every Monday 00:00
 async assignTeamsToAllUsers(periodId: string) {
   const users = await this.userRepo.find();
   const teams = await this.teamRepo.find();  // [White, Blue]

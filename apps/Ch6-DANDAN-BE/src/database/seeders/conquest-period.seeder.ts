@@ -10,7 +10,7 @@ import { DataSource } from "typeorm";
  *
  * 실행 환경: development, production 모두
  *
- * 기간: 다음 월요일 05:00 ~ 1주일
+ * 기간: 이번 주 월요일 00:00 ~ 1주일
  */
 export class ConquestPeriodSeeder {
 	async run(dataSource: DataSource): Promise<void> {
@@ -23,19 +23,19 @@ export class ConquestPeriodSeeder {
 			return;
 		}
 
-		// 다음 월요일 05:00 계산
+		// 이번 주 월요일 00:00 계산
 		const now = new Date();
-		const nextMonday = this.getNextMonday(now);
-		nextMonday.setHours(5, 0, 0, 0);
+		const currentWeekMonday = this.getCurrentWeekMonday(now);
+		currentWeekMonday.setHours(0, 0, 0, 0);
 
 		// 종료일 = 시작일 + 7일
-		const endDate = new Date(nextMonday);
+		const endDate = new Date(currentWeekMonday);
 		endDate.setDate(endDate.getDate() + 7);
 
 		// 첫 번째 정복전 기간 생성
 		const period = periodRepository.create({
 			weekIndex: 1,
-			startDate: nextMonday,
+			startDate: currentWeekMonday,
 			endDate,
 			status: ConquestPeriodStatus.ACTIVE,
 			winningTeamId: null,
@@ -51,22 +51,25 @@ export class ConquestPeriodSeeder {
 	}
 
 	/**
-	 * 다음 월요일 날짜 반환
+	 * 현재 주 월요일 날짜 반환
+	 *
+	 * @param date 기준 날짜
+	 * @returns 이번 주 월요일 날짜 (시간은 원본 유지)
+	 *
+	 * @example
+	 * // 2025-11-08 (금요일)에 실행하면 2025-11-03 (월요일) 반환
+	 * // 2025-11-10 (월요일)에 실행하면 2025-11-10 (월요일) 반환
+	 * // 2025-11-09 (일요일)에 실행하면 2025-11-03 (월요일) 반환
 	 */
-	private getNextMonday(date: Date): Date {
+	private getCurrentWeekMonday(date: Date): Date {
 		const result = new Date(date);
 		const dayOfWeek = result.getDay();
 
-		// 현재 요일이 월요일(1)이면서 시간이 05:00 이전이면 오늘
-		if (dayOfWeek === 1 && result.getHours() < 5) {
-			return result;
-		}
+		// 월요일까지 되돌아가는 일수 계산
+		// 일요일(0) → 6일 전, 월요일(1) → 0일 전, 화요일(2) → 1일 전, ...
+		const daysBackToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
 
-		// 다음 월요일까지 남은 일수 계산
-		// 월요일 = 1, 화요일 = 2, ..., 일요일 = 0
-		const daysUntilNextMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
-
-		result.setDate(result.getDate() + daysUntilNextMonday);
+		result.setDate(result.getDate() - daysBackToMonday);
 		return result;
 	}
 }
