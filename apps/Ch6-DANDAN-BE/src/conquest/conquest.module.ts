@@ -3,7 +3,6 @@ import { forwardRef, Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { StorageModule } from "@storage/storage.module";
 import { UserModule } from "@user/user.module";
-import { WalkModule } from "@walk/walk.module";
 import { ZoneModule } from "@zone/zone.module";
 import { ScoreModule } from "@/score/score.module";
 import { ConquestController } from "./controller/conquest.controller";

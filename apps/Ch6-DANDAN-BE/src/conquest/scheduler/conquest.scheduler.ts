@@ -162,29 +162,4 @@ export class ConquestScheduler {
 			this.logger.error(`Cache warmup failed: ${error.message}`, error.stack);
 		}
 	}
-
-	/**
-	 * 매일 자정 05분 - 일일 데이터 정리
-	 * - 이전 날짜의 daily_zone_check 데이터 삭제 (향후 구현)
-	 * - 오래된 캐시 정리 (향후 구현)
-	 */
-	@Cron("5 0 * * *", {
-		name: "daily-cleanup",
-		timeZone: "Asia/Seoul",
-	})
-	async handleDailyCleanup() {
-		this.logger.log("=== Daily Cleanup Started ===");
-		try {
-			// TODO: Phase 4 - daily_zone_check 테이블 구현 후 정리 로직 추가
-			// NOTE: 이건 데이터 분석을 위해서 따로 데이터로 백업해도 괜찮을듯
-			// 예: await this.dailyZoneCheckService.deleteOldRecords(yesterday);
-
-			// TODO: Phase 4 - Redis 캐시 정리 (필요 시)
-			// 예: await this.cacheService.cleanupExpiredKeys();
-
-			this.logger.log("Daily cleanup completed (no-op for now)");
-		} catch (error) {
-			this.logger.error(`Daily cleanup failed: ${error.message}`, error.stack);
-		}
-	}
 }

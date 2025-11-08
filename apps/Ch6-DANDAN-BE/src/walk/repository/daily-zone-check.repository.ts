@@ -99,4 +99,21 @@ export class DailyZoneCheckRepository {
 	): Promise<void> {
 		await this.repo.update({ userId, zoneId, checkDate }, { isScoreAcquired });
 	}
+
+	/**
+	 * 특정 날짜 이전의 오래된 기록 삭제
+	 * (Cron Job에서 주기적으로 실행)
+	 * @param beforeDate - 이 날짜 이전 데이터 삭제
+	 * @returns 삭제된 레코드 수
+	 */
+	async deleteOldRecords(beforeDate: Date): Promise<number> {
+		const result = await this.repo
+			.createQueryBuilder()
+			.delete()
+			.from(DailyZoneCheck)
+			.where("checkDate < :beforeDate", { beforeDate })
+			.execute();
+
+		return result.affected || 0;
+	}
 }
