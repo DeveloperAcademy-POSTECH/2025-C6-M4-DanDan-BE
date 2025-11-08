@@ -1,8 +1,9 @@
 import { redisClientProvider } from "@config/redis.provider";
-import { forwardRef, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { StorageModule } from "@storage/storage.module";
-import { UserModule } from "@user/user.module";
+import { User } from "@user/entity/user.entity";
+import { UserRepository } from "@user/repository/user.repository";
 import { ZoneModule } from "@zone/zone.module";
 import { ScoreModule } from "@/score/score.module";
 import { ConquestController } from "./controller/conquest.controller";
@@ -35,8 +36,8 @@ import { RedisCacheService } from "./service/redis-cache.service";
 			ZoneConquestStatus,
 			PeriodUserMap,
 			RankSnapshot,
+			User, // UserRepository 사용을 위해 User 엔티티 등록
 		]),
-		forwardRef(() => UserModule), // UserRepository 사용을 위해 import (순환 의존성 해결)
 		ScoreModule,
 		ZoneModule, // Zone 정보 조회를 위해 import
 		StorageModule, // 파일 업로드/삭제를 위해 import
@@ -55,6 +56,7 @@ import { RedisCacheService } from "./service/redis-cache.service";
 		ZoneConquestStatusRepository,
 		PeriodUserMapRepository,
 		RankSnapshotRepository,
+		UserRepository, // User 우승 횟수 증가를 위해 사용
 	],
 	exports: [
 		ConquestService,

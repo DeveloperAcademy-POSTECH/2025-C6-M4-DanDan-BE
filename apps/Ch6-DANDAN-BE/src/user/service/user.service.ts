@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { UserRepository } from "@user/repository";
 import { ConquestService } from "@/conquest/service/conquest.service";
 import {
@@ -11,7 +11,6 @@ import {
 export class UserService {
 	constructor(
 		private readonly userRepository: UserRepository,
-		@Inject(forwardRef(() => ConquestService))
 		private readonly conquestService: ConquestService,
 	) {}
 

@@ -1,4 +1,4 @@
-import { forwardRef, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { UserController } from "@user/controller/user.controller";
 import { User } from "@user/entity/user.entity";
@@ -16,7 +16,7 @@ import { StorageModule } from "@/storage/storage.module";
 	imports: [
 		TypeOrmModule.forFeature([User]),
 		StorageModule,
-		forwardRef(() => ConquestModule), // 순환 의존성 해결
+		ConquestModule, // ConquestService 사용을 위해 import
 	],
 	providers: [UserRepository, UserService],
 	controllers: [UserController],
