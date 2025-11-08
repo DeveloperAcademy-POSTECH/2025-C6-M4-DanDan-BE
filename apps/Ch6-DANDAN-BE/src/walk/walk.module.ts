@@ -15,7 +15,7 @@ import { WalkService } from "./service/walk.service";
 @Module({
 	imports: [
 		TypeOrmModule.forFeature([WalkCompletion, DailyZoneCheck]),
-		forwardRef(() => ConquestModule), // ConquestService 사용을 위해 import (순환 의존성 해결)
+		ConquestModule, // ConquestService 사용을 위해 import
 		ZoneModule,
 		UserModule,
 		ScoreModule, // ScoreAcquisition entity와 repository는 ScoreModule에서 제공

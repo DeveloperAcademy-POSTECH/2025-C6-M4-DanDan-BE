@@ -258,16 +258,16 @@ export class WalkService {
 					totalScore: points,
 				});
 			}
+
+			// 4-5. DailyZoneCheck 업데이트 (is_score_acquired = true)
+			await manager.update(
+				"DailyZoneCheck",
+				{ userId, zoneId: walkCompletion.zoneId, checkDate: today },
+				{ isScoreAcquired: true },
+			);
 		});
 
-		// 5. DailyZoneCheck 업데이트 (is_score_acquired = true)
-		await this.dailyZoneCheckRepository.updateScoreAcquired(
-			userId,
-			walkCompletion.zoneId,
-			walkCompletion.completionDate,
-		);
-
-		// 6. 이벤트 발행 (비동기 - 트랜잭션 외부)
+		// 5. 이벤트 발행 (비동기 - 트랜잭션 외부)
 		this.eventEmitter.emit("score.acquired", {
 			userId,
 			periodId: walkCompletion.periodId,
@@ -276,7 +276,7 @@ export class WalkService {
 			walkCompletionId: walkCompletion.id,
 		});
 
-		// 7. 최신 UserPeriodStatus 조회 (업데이트된 점수 반영)
+		// 6. 최신 UserPeriodStatus 조회 (업데이트된 점수 반영)
 		const updatedStatus =
 			await this.userPeriodStatusRepository.findByUserAndPeriod(
 				userId,

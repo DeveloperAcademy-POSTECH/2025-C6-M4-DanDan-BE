@@ -422,22 +422,27 @@ describe("WalkService", () => {
 				{
 					zoneId: 1,
 					isCompleted: true,
+					isScoreAcquired: true,
 				},
 				{
 					zoneId: 2,
 					isCompleted: true,
+					isScoreAcquired: true,
 				},
 				{
 					zoneId: 3,
 					isCompleted: true,
+					isScoreAcquired: true,
 				},
 				{
 					zoneId: 4,
 					isCompleted: true,
+					isScoreAcquired: false,
 				},
 				{
 					zoneId: 5,
 					isCompleted: true,
+					isScoreAcquired: false,
 				},
 			];
 			dailyZoneCheckRepository.findByUserAndDate.mockResolvedValue(
@@ -704,8 +709,6 @@ describe("WalkService", () => {
 				id: "zone-team-score-uuid",
 			} as any);
 
-			dailyZoneCheckRepository.updateScoreAcquired.mockResolvedValue(undefined);
-
 			// Act
 			const result = await service.acquireScore(userId, dto);
 
@@ -724,11 +727,6 @@ describe("WalkService", () => {
 				userPeriodStatusRepository.findByUserAndPeriod,
 			).toHaveBeenCalledWith(userId, mockWalkCompletion.periodId);
 			expect(dataSource.transaction).toHaveBeenCalledTimes(1);
-			expect(dailyZoneCheckRepository.updateScoreAcquired).toHaveBeenCalledWith(
-				userId,
-				1,
-				today,
-			);
 			expect(eventEmitter.emit).toHaveBeenCalledWith("score.acquired", {
 				userId,
 				periodId: mockWalkCompletion.periodId,
@@ -1234,57 +1232,6 @@ describe("WalkService", () => {
 				teamId: mockUserPeriodStatus.teamId,
 				totalScore: 1,
 			});
-		});
-
-		it("DailyZoneCheck.isScoreAcquired 업데이트를 호출해야 한다", async () => {
-			// Arrange
-			const userId = "user-uuid-1";
-			const dto = { zoneId: 1 };
-			const today = new Date();
-			today.setHours(0, 0, 0, 0);
-
-			const mockWalkCompletion = {
-				id: "walk-uuid-1",
-				userId,
-				periodId: "period-uuid-1",
-				zoneId: 1,
-				completionDate: today,
-			};
-			walkCompletionRepository.findByUserZoneAndDate.mockResolvedValue(
-				mockWalkCompletion as any,
-			);
-
-			scoreAcquisitionRepository.findByWalkCompletionId.mockResolvedValue(null);
-
-			const mockUserPeriodStatus = {
-				userId,
-				periodId: "period-uuid-1",
-				teamId: "team-uuid-white",
-				totalScore: 10,
-				firstAcquiredAt: null,
-			};
-			userPeriodStatusRepository.findByUserAndPeriod.mockResolvedValue(
-				mockUserPeriodStatus as any,
-			);
-
-			zoneTeamScoreRepository.findByPeriodZoneAndTeam.mockResolvedValue({
-				id: "zone-team-score-uuid",
-			} as any);
-
-			dailyZoneCheckRepository.updateScoreAcquired.mockResolvedValue(undefined);
-
-			// Act
-			await service.acquireScore(userId, dto);
-
-			// Assert
-			expect(
-				dailyZoneCheckRepository.updateScoreAcquired,
-			).toHaveBeenCalledTimes(1);
-			expect(dailyZoneCheckRepository.updateScoreAcquired).toHaveBeenCalledWith(
-				userId,
-				1,
-				today,
-			);
 		});
 
 		it("score.acquired 이벤트를 발행해야 한다", async () => {
