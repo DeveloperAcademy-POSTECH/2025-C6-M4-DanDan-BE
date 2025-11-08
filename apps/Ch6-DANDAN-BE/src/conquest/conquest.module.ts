@@ -59,14 +59,9 @@ import { RedisCacheService } from "./service/redis-cache.service";
 		UserRepository, // User 우승 횟수 증가를 위해 사용
 	],
 	exports: [
-		ConquestService,
-		ConquestPeriodRepository,
-		TeamRepository,
-		UserPeriodStatusRepository,
-		ZoneTeamScoreRepository,
-		ZoneConquestStatusRepository,
-		PeriodUserMapRepository,
-		RankSnapshotRepository,
+		ConquestService, // UserModule에서 사용
+		UserPeriodStatusRepository, // WalkModule에서 사용 (점수 획득 시 주간 점수 증가)
+		ZoneTeamScoreRepository, // WalkModule에서 사용 (점수 획득 시 팀 구역 점수 증가)
 	],
 })
 export class ConquestModule {}
