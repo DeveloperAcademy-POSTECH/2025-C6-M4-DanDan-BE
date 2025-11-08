@@ -8,6 +8,7 @@ import { UserModule } from "@user/user.module";
 import { ConquestModule } from "@/conquest/conquest.module";
 import { StorageModule } from "@/storage/storage.module";
 import { AuthController } from "./controller/auth.controller";
+import { AuthScheduler } from "./scheduler";
 import { AuthService } from "./service/auth.service";
 
 /**
@@ -26,7 +27,7 @@ import { AuthService } from "./service/auth.service";
 		ConquestModule, // 팀 배정을 위해 import
 	],
 	controllers: [AuthController],
-	providers: [AuthService, RefreshTokenRepository],
+	providers: [AuthService, RefreshTokenRepository, AuthScheduler],
 	exports: [AuthService],
 })
 export class AuthModule {}
