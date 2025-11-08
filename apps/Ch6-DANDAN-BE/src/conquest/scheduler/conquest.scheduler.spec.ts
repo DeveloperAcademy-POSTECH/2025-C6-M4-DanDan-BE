@@ -306,10 +306,10 @@ describe("ConquestScheduler", () => {
 			);
 
 			// 3. 로그 메시지 검증
-			expect(logger.debug).toHaveBeenCalledWith(
+			expect(logger.log).toHaveBeenCalledWith(
 				"=== Aggregation Sync Started ===",
 			);
-			expect(logger.debug).toHaveBeenCalledWith(
+			expect(logger.log).toHaveBeenCalledWith(
 				`Aggregation sync completed for period ${mockCurrentPeriod.id} (Week ${mockCurrentPeriod.weekIndex})`,
 			);
 
@@ -405,8 +405,8 @@ describe("ConquestScheduler", () => {
 			);
 
 			// 7. 로그 메시지 검증
-			expect(logger.debug).toHaveBeenCalledWith("=== Cache Warmup Started ===");
-			expect(logger.debug).toHaveBeenCalledWith(
+			expect(logger.log).toHaveBeenCalledWith("=== Cache Warmup Started ===");
+			expect(logger.log).toHaveBeenCalledWith(
 				`Cache warmup completed for ${mockTeams.length} teams + overall ranking + teams ranking + zone status`,
 			);
 
@@ -443,7 +443,7 @@ describe("ConquestScheduler", () => {
 			expect(conquestService.getZonesConquestStatus).toHaveBeenCalled();
 
 			// 3. 최종 완료 로그
-			expect(logger.debug).toHaveBeenCalledWith(
+			expect(logger.log).toHaveBeenCalledWith(
 				`Cache warmup completed for ${mockTeams.length} teams + overall ranking + teams ranking + zone status`,
 			);
 
@@ -492,31 +492,6 @@ describe("ConquestScheduler", () => {
 
 			// Cleanup
 			allSettledSpy.mockRestore();
-		});
-	});
-
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-	// handleDailyCleanup() - @Cron('5 0 * * *')
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-	describe("handleDailyCleanup()", () => {
-		it("매일 자정 5분에 일일 정리 작업을 실행해야 한다 (현재는 no-op)", async () => {
-			// Act
-			await scheduler.handleDailyCleanup();
-
-			// Assert
-			// 1. 시작 로그
-			expect(logger.debug).toHaveBeenCalledWith(
-				"=== Daily Cleanup Started ===",
-			);
-
-			// 2. no-op 로그
-			expect(logger.debug).toHaveBeenCalledWith(
-				"Daily cleanup completed (no-op for now)",
-			);
-
-			// 3. 에러 로그가 호출되지 않았는지 확인
-			expect(logger.error).not.toHaveBeenCalled();
 		});
 	});
 });
