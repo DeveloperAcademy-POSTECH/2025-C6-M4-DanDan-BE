@@ -1013,20 +1013,22 @@ export class ConquestService {
 	/**
 	 * 새로운 정복전 기간 시작
 	 * - 이전 기간 종료 후 자동으로 다음 기간 생성
-	 * - 매주 월요일 00:00에 새 기간 시작 (스케줄러 실행 시간과 동일)
+	 * - 매주 월요일 00:00에 새 기간 시작 (스케줄러는 00:01 실행)
+	 * - 기간: 월요일 00:00:00.000 ~ 일요일 23:59:59.999
 	 * - weekIndex는 해당 월의 주차로 계산 (매월 1주차부터 시작)
 	 */
 	async startNewPeriod(): Promise<ConquestPeriod> {
-		// 1. 현재 시간을 기준으로 시작일 설정 (스케줄러가 월요일 00:00에 실행)
+		// 1. 현재 시간을 기준으로 시작일 설정 (스케줄러가 월요일 00:01에 실행)
 		const startDate = new Date();
 		startDate.setHours(0, 0, 0, 0);
 
 		// 2. weekIndex 계산 (해당 월의 몇 주차)
 		const weekIndex = getWeekOfMonth(startDate);
 
-		// 3. 종료일 계산 (시작일 + 7일)
+		// 3. 종료일 계산 (시작일 + 6일 23:59:59.999 = 일요일 마지막 순간)
 		const endDate = new Date(startDate);
-		endDate.setDate(endDate.getDate() + 7);
+		endDate.setDate(endDate.getDate() + 6);
+		endDate.setHours(23, 59, 59, 999);
 
 		// 4. 새 기간 생성
 		return await this.conquestPeriodRepository.create({

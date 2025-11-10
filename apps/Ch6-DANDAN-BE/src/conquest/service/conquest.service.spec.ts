@@ -194,7 +194,7 @@ describe("ConquestService", () => {
 				id: "period-uuid-1",
 				weekIndex: 1,
 				startDate: new Date("2025-11-04T00:00:00.000Z"),
-				endDate: new Date("2025-11-11T00:00:00.000Z"),
+				endDate: new Date("2025-11-10T23:59:59.999Z"),
 				status: "active" as any,
 				winningTeamId: null,
 			};
@@ -1110,7 +1110,7 @@ describe("ConquestService", () => {
 				id: "new-period-uuid",
 				weekIndex: 2,
 				startDate: new Date("2025-11-10T00:00:00.000Z"),
-				endDate: new Date("2025-11-17T00:00:00.000Z"),
+				endDate: new Date("2025-11-16T23:59:59.999Z"),
 				status: "active",
 			};
 			conquestPeriodRepository.create.mockResolvedValue(
@@ -1157,7 +1157,7 @@ describe("ConquestService", () => {
 			expect(startDate.getMilliseconds()).toBe(0);
 		});
 
-		it("종료일이 시작일로부터 정확히 7일 후여야 한다", async () => {
+		it("종료일이 시작일 + 6일 23:59:59.999 (일요일 마지막 순간)이어야 한다", async () => {
 			// Arrange
 			const mockCreatedPeriod = {
 				id: "new-period-uuid",
@@ -1178,11 +1178,16 @@ describe("ConquestService", () => {
 			const startDate = createCall.startDate;
 			const endDate = createCall.endDate;
 
-			// 시간 차이 계산 (밀리초)
-			const diffInMs = endDate.getTime() - startDate.getTime();
-			const diffInDays = diffInMs / (1000 * 60 * 60 * 24);
+			// 종료일은 시작일 + 6일이어야 함
+			const expectedEndDate = new Date(startDate);
+			expectedEndDate.setDate(expectedEndDate.getDate() + 6);
+			expectedEndDate.setHours(23, 59, 59, 999);
 
-			expect(diffInDays).toBe(7);
+			expect(endDate.getTime()).toBe(expectedEndDate.getTime());
+			expect(endDate.getHours()).toBe(23);
+			expect(endDate.getMinutes()).toBe(59);
+			expect(endDate.getSeconds()).toBe(59);
+			expect(endDate.getMilliseconds()).toBe(999);
 		});
 	});
 
@@ -1594,7 +1599,7 @@ describe("ConquestService", () => {
 			const mockPeriod = {
 				id: "period-uuid-1",
 				startDate: new Date("2025-11-04"),
-				endDate: new Date("2025-11-11"),
+				endDate: new Date("2025-11-10T23:59:59.999Z"),
 			};
 			conquestPeriodRepository.findActivePeriod.mockResolvedValue(
 				mockPeriod as any,
