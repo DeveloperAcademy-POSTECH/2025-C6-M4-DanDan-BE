@@ -1,6 +1,6 @@
 import { BaseDto } from "@common/dto";
 import { ApiProperty } from "@nestjs/swagger";
-import type { TeamScoreDto } from "./zone-conquest-status-response.dto";
+import { TeamScoreDto } from "./zone-conquest-status-response.dto";
 
 /**
  * 구역 상세 상태 조회 응답 DTO
@@ -41,7 +41,7 @@ export class ZoneDetailResponseDto extends BaseDto {
 
 	@ApiProperty({
 		description: "팀별 점수 목록",
-		type: "array",
+		type: [TeamScoreDto],
 	})
 	teamScores!: TeamScoreDto[];
 }
