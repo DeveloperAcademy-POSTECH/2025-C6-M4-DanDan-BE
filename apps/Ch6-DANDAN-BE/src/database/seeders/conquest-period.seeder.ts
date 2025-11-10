@@ -1,8 +1,11 @@
+import { getWeekOfMonth } from "@common/util/date.util";
 import {
 	ConquestPeriod,
 	ConquestPeriodStatus,
 } from "@conquest/entity/conquest-period.entity";
 import { DataSource } from "typeorm";
+
+// Todo: 서버 중단으로 제때 게임주간이 생성이 안될 수도 있는 부분 대응을 여기서 하기
 
 /**
  * ConquestPeriod Seeder
@@ -28,13 +31,14 @@ export class ConquestPeriodSeeder {
 		const currentWeekMonday = this.getCurrentWeekMonday(now);
 		currentWeekMonday.setHours(0, 0, 0, 0);
 
-		// 종료일 = 시작일 + 7일
+		// 종료일 계산 (시작일 + 6일 23:59:59.999 = 일요일 마지막 순간)
 		const endDate = new Date(currentWeekMonday);
-		endDate.setDate(endDate.getDate() + 7);
+		endDate.setDate(endDate.getDate() + 6);
+		endDate.setHours(23, 59, 59, 999);
 
 		// 첫 번째 정복전 기간 생성
 		const period = periodRepository.create({
-			weekIndex: 1,
+			weekIndex: getWeekOfMonth(currentWeekMonday),
 			startDate: currentWeekMonday,
 			endDate,
 			status: ConquestPeriodStatus.ACTIVE,
