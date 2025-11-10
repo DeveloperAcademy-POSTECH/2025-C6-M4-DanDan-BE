@@ -53,8 +53,6 @@ import {
 } from "../dto";
 import { ConquestService } from "../service/conquest.service";
 
-// todo: 점수를 얻지 않은 경우의 팀, 개인도 디폴트 점수 0을 넣어둬야할 필요가 있어보임
-
 @ApiTags("정복전")
 @Controller("conquest")
 export class ConquestController {

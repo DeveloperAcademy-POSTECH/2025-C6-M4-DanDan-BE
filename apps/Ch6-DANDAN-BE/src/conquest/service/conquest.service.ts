@@ -250,21 +250,33 @@ export class ConquestService {
 				zoneId,
 			);
 
-		// 4. 특정 구역의 팀 점수 조회 (효율적)
+		// 4. 모든 팀 목록 조회
+		const allTeams = await this.teamRepository.findAllTeams();
+
+		// 5. 특정 구역의 팀 점수 조회 (점수가 있는 팀만)
 		const teamScores =
 			await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
 				periodId,
 				zoneId,
 			);
 
-		// 5. 팀 점수 DTO 변환
-		const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
-			teamId: score.teamId,
-			teamName: score.team?.teamName || "",
-			totalScore: score.totalScore,
+		// 6. 점수 맵 생성 (빠른 조회를 위해)
+		const scoreMap = new Map<string, number>();
+		for (const score of teamScores) {
+			scoreMap.set(score.teamId, score.totalScore);
+		}
+
+		// 7. 모든 팀에 대한 DTO 생성 (점수 없으면 0)
+		const teamScoreDtos: TeamScoreDto[] = allTeams.map((team) => ({
+			teamId: team.id,
+			teamName: team.teamName,
+			totalScore: scoreMap.get(team.id) || 0,
 		}));
 
-		// 6. 응답 DTO 생성
+		// 8. 팀 이름 오름차순 정렬 (일관된 순서 보장)
+		teamScoreDtos.sort((a, b) => a.teamName.localeCompare(b.teamName));
+
+		// 9. 응답 DTO 생성
 		const result: ZoneDetailResponseDto = {
 			zoneId: zone.id,
 			zoneName: zone.zoneName,
@@ -274,7 +286,7 @@ export class ConquestService {
 			teamScores: teamScoreDtos,
 		};
 
-		// 7. 캐시 저장
+		// 10. 캐시 저장
 		await this.cacheService.setZoneDetail(periodId, zoneId, result);
 
 		return result;
