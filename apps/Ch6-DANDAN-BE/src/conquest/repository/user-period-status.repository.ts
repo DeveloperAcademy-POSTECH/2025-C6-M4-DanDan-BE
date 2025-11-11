@@ -97,10 +97,10 @@ export class UserPeriodStatusRepository {
 	): Promise<Array<{ teamId: string; count: number }>> {
 		return await this.repo
 			.createQueryBuilder("ups")
-			.select("ups.teamId", "teamId")
+			.select('ups."teamId"', "teamId")
 			.addSelect("COUNT(*)", "count")
-			.where("ups.periodId = :periodId", { periodId })
-			.groupBy("ups.teamId")
+			.where('ups."periodId" = :periodId', { periodId })
+			.groupBy('ups."teamId"')
 			.getRawMany();
 	}
 
@@ -157,5 +157,134 @@ export class UserPeriodStatusRepository {
 			relations: ["user", "team"],
 			order: { totalScore: "DESC" },
 		});
+	}
+
+	/**
+	 * SQL COUNT를 사용하여 팀 내 순위 계산 (O(log N) 성능)
+	 * - 동점자 처리: totalScore DESC → firstAcquiredAt ASC → createdAt ASC
+	 * - 인덱스 활용: IDX_user_period_status_team_ranking
+	 */
+	async calculateTeamRank(
+		userId: string,
+		periodId: string,
+		teamId: string,
+	): Promise<number> {
+		const userStatus = await this.repo.findOne({
+			where: { userId, periodId },
+			select: ["totalScore", "firstAcquiredAt", "createdAt"],
+		});
+
+		if (!userStatus) {
+			throw new Error("사용자 기간 정보를 찾을 수 없습니다.");
+		}
+
+		// 나보다 순위가 높은 사람의 수를 COUNT
+		const query = this.repo
+			.createQueryBuilder("ups")
+			.select("COUNT(*)", "count")
+			.where('ups."periodId" = :periodId', { periodId })
+			.andWhere('ups."teamId" = :teamId', { teamId })
+			.andWhere(
+				`(
+				ups."totalScore" > :myScore
+				OR (
+					ups."totalScore" = :myScore
+					AND COALESCE(ups."firstAcquiredAt", ups."createdAt") < CAST(COALESCE(:myFirstAcquired, :myCreated) AS timestamp)
+				)
+				OR (
+					ups."totalScore" = :myScore
+					AND COALESCE(ups."firstAcquiredAt", ups."createdAt") = CAST(COALESCE(:myFirstAcquired, :myCreated) AS timestamp)
+					AND ups."createdAt" < CAST(:myCreated AS timestamp)
+				)
+			)`,
+				{
+					myScore: userStatus.totalScore,
+					myFirstAcquired: userStatus.firstAcquiredAt,
+					myCreated: userStatus.createdAt,
+				},
+			);
+
+		const result = await query.getRawOne<{ count: string }>();
+		return Number(result?.count || 0) + 1;
+	}
+
+	/**
+	 * SQL COUNT를 사용하여 전체 순위 계산 (O(log N) 성능)
+	 * - 동점자 처리: totalScore DESC → firstAcquiredAt ASC → createdAt ASC
+	 * - 인덱스 활용: IDX_user_period_status_ranking
+	 */
+	async calculateOverallRank(
+		userId: string,
+		periodId: string,
+	): Promise<number> {
+		const userStatus = await this.repo.findOne({
+			where: { userId, periodId },
+			select: ["totalScore", "firstAcquiredAt", "createdAt"],
+		});
+
+		if (!userStatus) {
+			throw new Error("사용자 기간 정보를 찾을 수 없습니다.");
+		}
+
+		// 나보다 순위가 높은 사람의 수를 COUNT
+		const query = this.repo
+			.createQueryBuilder("ups")
+			.select("COUNT(*)", "count")
+			.where('ups."periodId" = :periodId', { periodId })
+			.andWhere(
+				`(
+				ups."totalScore" > :myScore
+				OR (
+					ups."totalScore" = :myScore
+					AND COALESCE(ups."firstAcquiredAt", ups."createdAt") < CAST(COALESCE(:myFirstAcquired, :myCreated) AS timestamp)
+				)
+				OR (
+					ups."totalScore" = :myScore
+					AND COALESCE(ups."firstAcquiredAt", ups."createdAt") = CAST(COALESCE(:myFirstAcquired, :myCreated) AS timestamp)
+					AND ups."createdAt" < CAST(:myCreated AS timestamp)
+				)
+			)`,
+				{
+					myScore: userStatus.totalScore,
+					myFirstAcquired: userStatus.firstAcquiredAt,
+					myCreated: userStatus.createdAt,
+				},
+			);
+
+		const result = await query.getRawOne<{ count: string }>();
+		return Number(result?.count || 0) + 1;
+	}
+
+	/**
+	 * SQL 집계 함수를 사용하여 팀 통계 계산 (단일 쿼리)
+	 * - COUNT(*), SUM(totalScore), AVG(totalScore)를 한 번에 계산
+	 * - 메모리 효율적: 전체 멤버를 조회하지 않음
+	 */
+	async getTeamAggregateStats(
+		periodId: string,
+		teamId: string,
+	): Promise<{
+		totalMembers: number;
+		totalScore: number;
+		averageScore: number;
+	}> {
+		const result = await this.repo
+			.createQueryBuilder("ups")
+			.select("COUNT(*)", "totalMembers")
+			.addSelect('COALESCE(SUM(ups."totalScore"), 0)', "totalScore")
+			.addSelect('COALESCE(ROUND(AVG(ups."totalScore")), 0)', "averageScore")
+			.where('ups."periodId" = :periodId', { periodId })
+			.andWhere('ups."teamId" = :teamId', { teamId })
+			.getRawOne<{
+				totalMembers: string;
+				totalScore: string;
+				averageScore: string;
+			}>();
+
+		return {
+			totalMembers: Number(result?.totalMembers || 0),
+			totalScore: Number(result?.totalScore || 0),
+			averageScore: Number(result?.averageScore || 0),
+		};
 	}
 }

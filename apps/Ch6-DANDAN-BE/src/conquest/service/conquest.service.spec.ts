@@ -58,6 +58,10 @@ describe("ConquestService", () => {
 			countByPeriod: jest.fn(),
 			create: jest.fn(),
 			createMany: jest.fn(),
+			// 성능 최적화를 위한 새로운 메서드
+			calculateTeamRank: jest.fn(),
+			calculateOverallRank: jest.fn(),
+			getTeamAggregateStats: jest.fn(),
 		};
 
 		const mockZoneConquestStatusRepository = {
@@ -730,7 +734,7 @@ describe("ConquestService", () => {
 			).not.toHaveBeenCalled();
 		});
 
-		it("캐시가 없으면 DB에서 조회하고 순위를 계산해야 한다", async () => {
+		it("캐시가 없으면 DB에서 조회하고 SQL COUNT로 순위를 계산해야 한다", async () => {
 			// Arrange
 			const userId = "user-uuid-1";
 			const periodId = "period-uuid-1";
@@ -755,27 +759,9 @@ describe("ConquestService", () => {
 				mockUserStatus as UserPeriodStatus,
 			);
 
-			// 팀 내 랭킹 (나는 3번째)
-			const mockTeamRankings = [
-				{ userId: "user-uuid-2", totalScore: 50 }, // 1등
-				{ userId: "user-uuid-3", totalScore: 45 }, // 2등
-				{ userId: "user-uuid-1", totalScore: 42 }, // 3등 (나)
-			];
-			userPeriodStatusRepository.findTeamRanking.mockResolvedValue(
-				mockTeamRankings as UserPeriodStatus[],
-			);
-
-			// 전체 랭킹 (나는 15번째)
-			const mockOverallRankings = [
-				...Array.from({ length: 14 }, (_, i) => ({
-					userId: `user-uuid-other-${i}`,
-					totalScore: 50 + i,
-				})),
-				{ userId: "user-uuid-1", totalScore: 42 }, // 15등 (나)
-			];
-			userPeriodStatusRepository.findOverallRanking.mockResolvedValue(
-				mockOverallRankings as UserPeriodStatus[],
-			);
+			// SQL COUNT로 순위 계산 (최적화된 방식)
+			userPeriodStatusRepository.calculateTeamRank.mockResolvedValue(3);
+			userPeriodStatusRepository.calculateOverallRank.mockResolvedValue(15);
 
 			// 캐시 저장
 			cacheService.setMyRank.mockResolvedValue(undefined);
@@ -790,24 +776,30 @@ describe("ConquestService", () => {
 			expect(result.totalScore).toBe(42);
 			expect(result.teamName).toBe("백팀");
 
-			// 메서드 호출 확인
+			// 메서드 호출 확인 (최적화된 메서드 호출)
 			expect(cacheService.getMyRank).toHaveBeenCalledWith(periodId, userId);
 			expect(
 				userPeriodStatusRepository.findByUserAndPeriod,
 			).toHaveBeenCalledWith(userId, periodId);
-			expect(userPeriodStatusRepository.findTeamRanking).toHaveBeenCalledWith(
+			expect(userPeriodStatusRepository.calculateTeamRank).toHaveBeenCalledWith(
+				userId,
 				periodId,
 				teamId,
-				1000,
 			);
 			expect(
-				userPeriodStatusRepository.findOverallRanking,
-			).toHaveBeenCalledWith(periodId, 1000);
+				userPeriodStatusRepository.calculateOverallRank,
+			).toHaveBeenCalledWith(userId, periodId);
 			expect(cacheService.setMyRank).toHaveBeenCalledWith(
 				periodId,
 				userId,
 				expect.any(Object),
 			);
+
+			// 기존 메서드는 호출되지 않아야 함 (성능 최적화 검증)
+			expect(userPeriodStatusRepository.findTeamRanking).not.toHaveBeenCalled();
+			expect(
+				userPeriodStatusRepository.findOverallRanking,
+			).not.toHaveBeenCalled();
 		});
 
 		it("사용자의 기간 정보가 없으면 NotFoundException을 던져야 한다", async () => {
@@ -827,9 +819,11 @@ describe("ConquestService", () => {
 			);
 
 			// getUserPeriodStatus에서 예외가 발생하므로 ranking 조회는 호출되지 않음
-			expect(userPeriodStatusRepository.findTeamRanking).not.toHaveBeenCalled();
 			expect(
-				userPeriodStatusRepository.findOverallRanking,
+				userPeriodStatusRepository.calculateTeamRank,
+			).not.toHaveBeenCalled();
+			expect(
+				userPeriodStatusRepository.calculateOverallRank,
 			).not.toHaveBeenCalled();
 		});
 	});
@@ -1397,7 +1391,7 @@ describe("ConquestService", () => {
 			expect(cacheService.getTeamStats).toHaveBeenCalledWith(periodId, teamId);
 		});
 
-		it("캐시가 없으면 팀 통계를 계산하여 반환해야 한다", async () => {
+		it("캐시가 없으면 SQL 집계로 팀 통계를 계산하여 반환해야 한다", async () => {
 			// Arrange
 			const periodId = "period-uuid-1";
 			const teamId = "team-uuid-1";
@@ -1411,15 +1405,14 @@ describe("ConquestService", () => {
 			};
 			teamRepository.findOneById.mockResolvedValue(mockTeam as any);
 
-			const mockTeamMembers = [
-				{ userId: "user-1", totalScore: 100 },
-				{ userId: "user-2", totalScore: 90 },
-				{ userId: "user-3", totalScore: 80 },
-				{ userId: "user-4", totalScore: 70 },
-				{ userId: "user-5", totalScore: 60 },
-			];
-			userPeriodStatusRepository.findTeamRanking.mockResolvedValue(
-				mockTeamMembers as any,
+			// SQL 집계 결과 (최적화된 방식)
+			const mockAggregateStats = {
+				totalMembers: 5,
+				totalScore: 400,
+				averageScore: 80,
+			};
+			userPeriodStatusRepository.getTeamAggregateStats.mockResolvedValue(
+				mockAggregateStats,
 			);
 
 			const mockLeadingZones = [
@@ -1443,10 +1436,18 @@ describe("ConquestService", () => {
 
 			// Assert
 			expect(result.totalMembers).toBe(5);
-			expect(result.totalScore).toBe(400); // 100+90+80+70+60
-			expect(result.averageScore).toBe(80); // 400/5
+			expect(result.totalScore).toBe(400);
+			expect(result.averageScore).toBe(80);
 			expect(result.zonesConquered).toBe(8);
 			expect(result.zonesLeading).toBe(8);
+
+			// 메서드 호출 확인 (최적화된 메서드 호출)
+			expect(
+				userPeriodStatusRepository.getTeamAggregateStats,
+			).toHaveBeenCalledWith(periodId, teamId);
+
+			// 기존 메서드는 호출되지 않아야 함 (성능 최적화 검증)
+			expect(userPeriodStatusRepository.findTeamRanking).not.toHaveBeenCalled();
 		});
 	});
 
