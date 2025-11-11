@@ -559,7 +559,7 @@ export class ConquestService {
 		const userStatus = await this.getUserPeriodStatus(userId, periodId);
 
 		// 3. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
-		// Todo: 전체에서 나의 순위
+		// Note: 전체에서 나의 순위
 		const teamRankings =
 			await this.userPeriodStatusRepository.findTeamRankingOverall(
 				periodId,
