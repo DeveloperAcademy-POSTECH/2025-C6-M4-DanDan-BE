@@ -560,11 +560,11 @@ export class ConquestService {
 
 		// 3. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
 		// Note: 전체에서 나의 순위
-		const teamRankings =
-			await this.userPeriodStatusRepository.findTeamRankingOverall(
-				periodId,
-				userStatus.teamId,
-			);
+		const teamRankings = await this.userPeriodStatusRepository.findTeamRanking(
+			periodId,
+			userStatus.teamId,
+			1000,
+		);
 		const rankInTeam =
 			teamRankings.findIndex((status) => status.userId === userId) + 1;
 

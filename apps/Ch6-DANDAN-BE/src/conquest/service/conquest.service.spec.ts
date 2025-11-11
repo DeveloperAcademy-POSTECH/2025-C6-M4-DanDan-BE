@@ -39,6 +39,8 @@ describe("ConquestService", () => {
 			create: jest.fn(),
 			update: jest.fn(),
 			findAllByPeriod: jest.fn(),
+			findLatestCompletedPeriod: jest.fn(),
+			findByIdWithWinningTeam: jest.fn(),
 		};
 
 		const mockTeamRepository = {
@@ -50,7 +52,6 @@ describe("ConquestService", () => {
 		const mockUserPeriodStatusRepository = {
 			findByUserAndPeriod: jest.fn(),
 			findTeamRanking: jest.fn(),
-			findTeamRankingOverall: jest.fn(),
 			findOverallRanking: jest.fn(),
 			findAllByPeriod: jest.fn(),
 			countByTeam: jest.fn(),
@@ -64,6 +65,7 @@ describe("ConquestService", () => {
 			findByPeriodAndZone: jest.fn(),
 			findByLeadingTeam: jest.fn(),
 			upsert: jest.fn(),
+			countByPeriodAndTeam: jest.fn(),
 		};
 
 		const mockZoneTeamScoreRepository = {
@@ -75,6 +77,7 @@ describe("ConquestService", () => {
 			findUserHistoryPaginated: jest.fn(),
 			findByUserAndPeriod: jest.fn(),
 			createMany: jest.fn(),
+			findTopContributorsByWinningTeam: jest.fn(),
 		};
 
 		const mockPeriodUserMapRepository = {
@@ -758,7 +761,7 @@ describe("ConquestService", () => {
 				{ userId: "user-uuid-3", totalScore: 45 }, // 2등
 				{ userId: "user-uuid-1", totalScore: 42 }, // 3등 (나)
 			];
-			userPeriodStatusRepository.findTeamRankingOverall.mockResolvedValue(
+			userPeriodStatusRepository.findTeamRanking.mockResolvedValue(
 				mockTeamRankings as UserPeriodStatus[],
 			);
 
@@ -792,9 +795,11 @@ describe("ConquestService", () => {
 			expect(
 				userPeriodStatusRepository.findByUserAndPeriod,
 			).toHaveBeenCalledWith(userId, periodId);
-			expect(
-				userPeriodStatusRepository.findTeamRankingOverall,
-			).toHaveBeenCalledWith(periodId, teamId);
+			expect(userPeriodStatusRepository.findTeamRanking).toHaveBeenCalledWith(
+				periodId,
+				teamId,
+				1000,
+			);
 			expect(
 				userPeriodStatusRepository.findOverallRanking,
 			).toHaveBeenCalledWith(periodId, 1000);

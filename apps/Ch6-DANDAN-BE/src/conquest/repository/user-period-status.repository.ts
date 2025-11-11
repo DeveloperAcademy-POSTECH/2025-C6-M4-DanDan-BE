@@ -49,21 +49,6 @@ export class UserPeriodStatusRepository {
 		});
 	}
 
-	async findTeamRankingOverall(
-		periodId: string,
-		teamId: string,
-	): Promise<UserPeriodStatus[]> {
-		return await this.repo.find({
-			where: { periodId, teamId },
-			relations: ["user", "team"],
-			order: {
-				totalScore: "DESC",
-				firstAcquiredAt: "ASC",
-				createdAt: "ASC",
-			},
-		});
-	}
-
 	/**
 	 * 팀 내 총 사용자 수 조회
 	 */
