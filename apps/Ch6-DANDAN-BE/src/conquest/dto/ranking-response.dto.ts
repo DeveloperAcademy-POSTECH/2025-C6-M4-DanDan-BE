@@ -50,41 +50,6 @@ export class RankingEntryDto {
 }
 
 /**
- * 팀 랭킹 조회 응답 DTO
- */
-export class TeamRankingResponseDto extends BaseDto {
-	@ApiProperty({
-		description: "정복전 기간 ID",
-		example: "123e4567-e89b-12d3-a456-426614174001",
-	})
-	periodId!: string;
-
-	@ApiProperty({
-		description: "팀 ID",
-		example: "550e8400-e29b-41d4-a716-446655440000",
-	})
-	teamId!: string;
-
-	@ApiProperty({
-		description: "팀 이름",
-		example: "white",
-	})
-	teamName!: string;
-
-	@ApiProperty({
-		description: "팀 색상 (HEX)",
-		example: "#FFFFFF",
-	})
-	teamColor!: string;
-
-	@ApiProperty({
-		description: "팀 랭킹 목록 (상위 100명)",
-		type: [RankingEntryDto],
-	})
-	rankings!: RankingEntryDto[];
-}
-
-/**
  * 전체 랭킹 조회 응답 DTO
  */
 export class OverallRankingResponseDto extends BaseDto {

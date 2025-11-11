@@ -44,7 +44,6 @@ import {
 	RankingEntryDto,
 	SimpleZoneStatusDto,
 	TeamDto,
-	TeamRankingResponseDto,
 	TeamResponseDto,
 	TeamStatsResponseDto,
 	TeamsRankingResponseDto,
@@ -333,42 +332,6 @@ export class ConquestController {
 			page,
 			limit,
 		);
-	}
-
-	// TODO: 추후에 제거될 예정
-	@Get("rankings/team")
-	@Public()
-	@ApiOperation({
-		summary: "팀 랭킹 조회",
-		description: "특정 팀의 랭킹을 조회합니다. 상위 100명까지 제공됩니다.",
-		deprecated: true,
-	})
-	@ApiQuery({
-		name: "periodId",
-		required: false,
-		description: "정복전 기간 ID (미제공 시 현재 기간)",
-	})
-	@ApiQuery({
-		name: "teamId",
-		required: true,
-		description: "팀 ID",
-		example: "550e8400-e29b-41d4-a716-446655440000",
-	})
-	@ApiOkResponseData(TeamRankingResponseDto, "팀 랭킹 조회 성공")
-	@ApiErrorResponseData(404, "팀을 찾을 수 없습니다")
-	async getTeamRanking(
-		@Query("periodId") periodId?: string,
-		@Query("teamId") teamId?: string,
-	): Promise<TeamRankingResponseDto> {
-		if (!teamId) {
-			throw new NotFoundException("teamId는 필수입니다.");
-		}
-
-		// periodId가 없으면 현재 Period 사용
-		const targetPeriodId =
-			periodId || (await this.conquestService.getCurrentPeriod()).id;
-
-		return await this.conquestService.getTeamRanking(targetPeriodId, teamId);
 	}
 
 	@Get("rankings/teams")

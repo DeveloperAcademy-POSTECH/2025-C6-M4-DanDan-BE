@@ -18,7 +18,6 @@ import {
 	PastWeekHistoryDto,
 	PeriodResultResponseDto,
 	RankingEntryDto,
-	TeamRankingResponseDto,
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	TeamsRankingDto,
@@ -295,60 +294,6 @@ export class ConquestService {
 	// todo: 자기 랭킹 중심으로 조회할 수 있는 랭킹 조회 API 고려하기
 
 	/**
-	 * 팀 랭킹 조회 (상위 100명)
-	 * - Redis 캐싱 적용 (TTL: 5분)
-	 */
-	async getTeamRanking(
-		periodId: string,
-		teamId: string,
-	): Promise<TeamRankingResponseDto> {
-		// 1. 캐시 조회
-		const cached =
-			await this.cacheService.getTeamRanking<TeamRankingResponseDto>(
-				periodId,
-				teamId,
-			);
-		if (cached) {
-			return cached;
-		}
-
-		// 2. Team 정보 조회
-		const team = await this.teamRepository.findOneById(teamId);
-
-		// 3. 팀 랭킹 조회
-		const userStatuses = await this.userPeriodStatusRepository.findTeamRanking(
-			periodId,
-			teamId,
-			100,
-		);
-
-		// 4. RankingEntryDto 변환 (ranking 순차 부여)
-		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			id: status.userId,
-			userName: status.user?.name || "",
-			userImage: status.user?.profileUrl || null,
-			userWeekScore: status.totalScore,
-			ranking: index + 1,
-			userTeam: status.team?.teamName || "",
-			backgroundColor: status.team?.teamColor || "",
-		}));
-
-		// 5. 응답 DTO 생성
-		const result = new TeamRankingResponseDto({
-			periodId,
-			teamId,
-			teamName: team.teamName,
-			teamColor: team.teamColor,
-			rankings,
-		});
-
-		// 6. 캐시 저장
-		await this.cacheService.setTeamRanking(periodId, teamId, result);
-
-		return result;
-	}
-
-	/**
 	 * 내 팀 랭킹 조회 (로그인한 유저의 팀 자동 감지) - 페이지네이션 지원
 	 * - Redis 캐싱 적용 (TTL: 5분, 페이지별로 캐시)
 	 */
@@ -614,11 +559,12 @@ export class ConquestService {
 		const userStatus = await this.getUserPeriodStatus(userId, periodId);
 
 		// 3. 팀 내 순위 계산 (나보다 점수 높은 사람 수 + 1)
-		const teamRankings = await this.userPeriodStatusRepository.findTeamRanking(
-			periodId,
-			userStatus.teamId,
-			1000, // 전체 조회
-		);
+		// Todo: 전체에서 나의 순위
+		const teamRankings =
+			await this.userPeriodStatusRepository.findTeamRankingOverall(
+				periodId,
+				userStatus.teamId,
+			);
 		const rankInTeam =
 			teamRankings.findIndex((status) => status.userId === userId) + 1;
 

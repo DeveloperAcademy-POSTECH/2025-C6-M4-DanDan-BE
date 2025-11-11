@@ -50,6 +50,7 @@ describe("ConquestService", () => {
 		const mockUserPeriodStatusRepository = {
 			findByUserAndPeriod: jest.fn(),
 			findTeamRanking: jest.fn(),
+			findTeamRankingOverall: jest.fn(),
 			findOverallRanking: jest.fn(),
 			findAllByPeriod: jest.fn(),
 			countByTeam: jest.fn(),
@@ -101,8 +102,6 @@ describe("ConquestService", () => {
 			setZoneStatus: jest.fn(),
 			getZoneDetail: jest.fn(),
 			setZoneDetail: jest.fn(),
-			getTeamRanking: jest.fn(),
-			setTeamRanking: jest.fn(),
 			getTeamsRanking: jest.fn(),
 			setTeamsRanking: jest.fn(),
 			getMyRank: jest.fn(),
@@ -581,6 +580,14 @@ describe("ConquestService", () => {
 				mockConquestStatus as any,
 			);
 
+			const mockAllTeams = [
+				{
+					id: "team-uuid-1",
+					teamName: "백팀",
+				},
+			];
+			teamRepository.findAllTeams.mockResolvedValue(mockAllTeams as any);
+
 			const mockTeamScores = [
 				{
 					teamId: "team-uuid-1",
@@ -609,76 +616,6 @@ describe("ConquestService", () => {
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 	// 랭킹 메서드 (Ranking Methods)
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-	describe("getTeamRanking", () => {
-		it("캐시된 데이터가 있으면 캐시에서 반환해야 한다", async () => {
-			// Arrange
-			const periodId = "period-uuid-1";
-			const teamId = "team-uuid-1";
-			const cachedData = {
-				periodId,
-				teamId,
-				teamName: "백팀",
-				teamColor: "#FFFFFF",
-				rankings: [],
-			};
-			cacheService.getTeamRanking.mockResolvedValue(cachedData);
-
-			// Act
-			const result = await service.getTeamRanking(periodId, teamId);
-
-			// Assert
-			expect(result).toEqual(cachedData);
-			expect(cacheService.getTeamRanking).toHaveBeenCalledWith(
-				periodId,
-				teamId,
-			);
-		});
-
-		it("캐시가 없으면 DB에서 조회하고 랭킹을 구성해야 한다", async () => {
-			// Arrange
-			const periodId = "period-uuid-1";
-			const teamId = "team-uuid-1";
-
-			cacheService.getTeamRanking.mockResolvedValue(null);
-
-			const mockTeam = {
-				id: teamId,
-				teamName: "백팀",
-				teamColor: "#FFFFFF",
-			};
-			teamRepository.findOneById.mockResolvedValue(mockTeam as any);
-
-			const mockUserStatuses = [
-				{
-					userId: "user-1",
-					totalScore: 100,
-					user: { name: "사용자1", profileUrl: null },
-					team: { teamName: "백팀", teamColor: "#FFFFFF" },
-				},
-				{
-					userId: "user-2",
-					totalScore: 90,
-					user: { name: "사용자2", profileUrl: null },
-					team: { teamName: "백팀", teamColor: "#FFFFFF" },
-				},
-			];
-			userPeriodStatusRepository.findTeamRanking.mockResolvedValue(
-				mockUserStatuses as any,
-			);
-
-			cacheService.setTeamRanking.mockResolvedValue(undefined);
-
-			// Act
-			const result = await service.getTeamRanking(periodId, teamId);
-
-			// Assert
-			expect(result.teamName).toBe("백팀");
-			expect(result.rankings).toHaveLength(2);
-			expect(result.rankings[0].ranking).toBe(1);
-			expect(result.rankings[1].ranking).toBe(2);
-		});
-	});
 
 	describe("getTeamsRanking", () => {
 		it("캐시된 데이터가 있으면 캐시에서 반환해야 한다", async () => {
@@ -821,7 +758,7 @@ describe("ConquestService", () => {
 				{ userId: "user-uuid-3", totalScore: 45 }, // 2등
 				{ userId: "user-uuid-1", totalScore: 42 }, // 3등 (나)
 			];
-			userPeriodStatusRepository.findTeamRanking.mockResolvedValue(
+			userPeriodStatusRepository.findTeamRankingOverall.mockResolvedValue(
 				mockTeamRankings as UserPeriodStatus[],
 			);
 
@@ -855,11 +792,9 @@ describe("ConquestService", () => {
 			expect(
 				userPeriodStatusRepository.findByUserAndPeriod,
 			).toHaveBeenCalledWith(userId, periodId);
-			expect(userPeriodStatusRepository.findTeamRanking).toHaveBeenCalledWith(
-				periodId,
-				teamId,
-				1000,
-			);
+			expect(
+				userPeriodStatusRepository.findTeamRankingOverall,
+			).toHaveBeenCalledWith(periodId, teamId);
 			expect(
 				userPeriodStatusRepository.findOverallRanking,
 			).toHaveBeenCalledWith(periodId, 1000);

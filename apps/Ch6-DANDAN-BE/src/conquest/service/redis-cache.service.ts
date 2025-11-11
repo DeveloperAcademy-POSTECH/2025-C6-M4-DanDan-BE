@@ -135,24 +135,6 @@ export class RedisCacheService {
 	}
 
 	/**
-	 * 팀 랭킹 캐시 조회
-	 */
-	async getTeamRanking<T>(periodId: string, teamId: string): Promise<T | null> {
-		return await this.get<T>("team-ranking", periodId, teamId);
-	}
-
-	/**
-	 * 팀 랭킹 캐시 저장
-	 */
-	async setTeamRanking<T>(
-		periodId: string,
-		teamId: string,
-		data: T,
-	): Promise<void> {
-		await this.set("team-ranking", data, periodId, teamId);
-	}
-
-	/**
 	 * 팀 간 랭킹 캐시 조회 (점령 구역 수 기준)
 	 */
 	async getTeamsRanking<T>(periodId: string): Promise<T | null> {
