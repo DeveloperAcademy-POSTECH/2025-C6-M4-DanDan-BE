@@ -1155,10 +1155,15 @@ export class ConquestService {
 
 		// 2. 팀별 점령 구역 수 계산 (기존 getTeamsRanking 메서드 활용)
 		const teamsRanking = await this.getTeamsRanking(currentPeriod.id);
-		const teams = teamsRanking.map((t) => ({
-			teamName: t.teamName,
-			conqueredZones: t.conqueredZones,
-		}));
+		const teams = teamsRanking
+			.map((t) => ({
+				teamName: t.teamName,
+				conqueredZones: t.conqueredZones,
+			}))
+			// Note: 팀명 고정을 위한 정렬 -- 임시방편
+			.sort((a, b) =>
+				b.teamName.localeCompare(a.teamName, "en", { sensitivity: "base" }),
+			);
 
 		// 3. 오늘 사용자가 획득한 점수 계산 (score_acquisition 직접 조회)
 		const todayStart = new Date();
