@@ -163,11 +163,11 @@ export class ConquestService {
 	 */
 	async getZonesConquestStatus(periodId: string): Promise<ZoneStatusDto[]> {
 		// 1. 캐시 조회
-		const cached =
-			await this.cacheService.getZoneStatus<ZoneStatusDto[]>(periodId);
-		if (cached) {
-			return cached;
-		}
+		// const cached =
+		// 	await this.cacheService.getZoneStatus<ZoneStatusDto[]>(periodId);
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. 모든 구역 조회
 		const allZones = await this.zoneService.getAllZones();
@@ -217,7 +217,7 @@ export class ConquestService {
 		});
 
 		// 8. 캐시 저장
-		await this.cacheService.setZoneStatus(periodId, zoneStatuses);
+		// await this.cacheService.setZoneStatus(periodId, zoneStatuses);
 
 		return zoneStatuses;
 	}
@@ -231,13 +231,13 @@ export class ConquestService {
 		zoneId: number,
 	): Promise<ZoneDetailResponseDto> {
 		// 1. 캐시 조회
-		const cached = await this.cacheService.getZoneDetail<ZoneDetailResponseDto>(
-			periodId,
-			zoneId,
-		);
-		if (cached) {
-			return cached;
-		}
+		// const cached = await this.cacheService.getZoneDetail<ZoneDetailResponseDto>(
+		// 	periodId,
+		// 	zoneId,
+		// );
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. 구역 정보 조회
 		const zone = await this.zoneService.getZoneById(zoneId);
@@ -286,7 +286,7 @@ export class ConquestService {
 		};
 
 		// 10. 캐시 저장
-		await this.cacheService.setZoneDetail(periodId, zoneId, result);
+		// await this.cacheService.setZoneDetail(periodId, zoneId, result);
 
 		return result;
 	}
@@ -332,12 +332,12 @@ export class ConquestService {
 		const teamId = userStatus.teamId;
 
 		// 3. 캐시 조회 (페이지별로 캐시)
-		const cached = await this.cacheService.get<
-			PaginationResponseDto<RankingEntryDto>
-		>("team-ranking", period.id, teamId, `page:${page}`, `limit:${limit}`);
-		if (cached) {
-			return cached;
-		}
+		// const cached = await this.cacheService.get<
+		// 	PaginationResponseDto<RankingEntryDto>
+		// >("team-ranking", period.id, teamId, `page:${page}`, `limit:${limit}`);
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 4. Offset 계산
 		const offset = (page - 1) * limit;
@@ -379,14 +379,14 @@ export class ConquestService {
 		};
 
 		// 10. 캐시 저장 (5분)
-		await this.cacheService.set(
-			"team-ranking",
-			result,
-			period.id,
-			teamId,
-			`page:${page}`,
-			`limit:${limit}`,
-		);
+		// await this.cacheService.set(
+		// 	"team-ranking",
+		// 	result,
+		// 	period.id,
+		// 	teamId,
+		// 	`page:${page}`,
+		// 	`limit:${limit}`,
+		// );
 
 		return result;
 	}
@@ -401,13 +401,12 @@ export class ConquestService {
 		limit = 40,
 	): Promise<PaginationResponseDto<RankingEntryDto>> {
 		// 1. 캐시 조회 (페이지별로 캐시)
-		// TODO: 캐싱 로직 주석처리하기
-		const cached = await this.cacheService.get<
-			PaginationResponseDto<RankingEntryDto>
-		>("overall-ranking", periodId, `page:${page}`, `limit:${limit}`);
-		if (cached) {
-			return cached;
-		}
+		// const cached = await this.cacheService.get<
+		// 	PaginationResponseDto<RankingEntryDto>
+		// >("overall-ranking", periodId, `page:${page}`, `limit:${limit}`);
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. Offset 계산
 		const offset = (page - 1) * limit;
@@ -446,13 +445,13 @@ export class ConquestService {
 		};
 
 		// 8. 캐시 저장 (5분)
-		await this.cacheService.set(
-			"overall-ranking",
-			result,
-			periodId,
-			`page:${page}`,
-			`limit:${limit}`,
-		);
+		// await this.cacheService.set(
+		// 	"overall-ranking",
+		// 	result,
+		// 	periodId,
+		// 	`page:${page}`,
+		// 	`limit:${limit}`,
+		// );
 
 		return result;
 	}
@@ -465,11 +464,11 @@ export class ConquestService {
 	 */
 	async getTeamsRanking(periodId: string): Promise<TeamsRankingDto[]> {
 		// 1. 캐시 조회
-		const cached =
-			await this.cacheService.getTeamsRanking<TeamsRankingDto[]>(periodId);
-		if (cached) {
-			return cached;
-		}
+		// const cached =
+		// 	await this.cacheService.getTeamsRanking<TeamsRankingDto[]>(periodId);
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. 모든 팀 조회
 		const allTeams = await this.teamRepository.findAllTeams();
@@ -524,7 +523,7 @@ export class ConquestService {
 		}));
 
 		// 7. 캐시 저장 (5분)
-		await this.cacheService.setTeamsRanking(periodId, rankings);
+		// await this.cacheService.setTeamsRanking(periodId, rankings);
 
 		return rankings;
 	}
@@ -538,13 +537,13 @@ export class ConquestService {
 		periodId: string,
 	): Promise<MyRankResponseDto> {
 		// 1. 캐시 조회
-		const cached = await this.cacheService.getMyRank<MyRankResponseDto>(
-			periodId,
-			userId,
-		);
-		if (cached) {
-			return cached;
-		}
+		// const cached = await this.cacheService.getMyRank<MyRankResponseDto>(
+		// 	periodId,
+		// 	userId,
+		// );
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. 사용자 정복전 상태 조회 (팀 배정 정보 포함)
 		const userStatus = await this.getUserPeriodStatus(userId, periodId);
@@ -576,7 +575,7 @@ export class ConquestService {
 		});
 
 		// 5. 캐시 저장
-		await this.cacheService.setMyRank(periodId, userId, result);
+		// await this.cacheService.setMyRank(periodId, userId, result);
 
 		return result;
 	}
@@ -762,13 +761,13 @@ export class ConquestService {
 		teamId: string,
 	): Promise<TeamStatsResponseDto> {
 		// 1. 캐시 조회
-		const cached = await this.cacheService.getTeamStats<TeamStatsResponseDto>(
-			periodId,
-			teamId,
-		);
-		if (cached) {
-			return cached;
-		}
+		// const cached = await this.cacheService.getTeamStats<TeamStatsResponseDto>(
+		// 	periodId,
+		// 	teamId,
+		// );
+		// if (cached) {
+		// 	return cached;
+		// }
 
 		// 2. Team 정보 조회
 		const team = await this.teamRepository.findOneById(teamId);
@@ -803,7 +802,7 @@ export class ConquestService {
 		});
 
 		// 6. 캐시 저장
-		await this.cacheService.setTeamStats(periodId, teamId, result);
+		// await this.cacheService.setTeamStats(periodId, teamId, result);
 
 		return result;
 	}
