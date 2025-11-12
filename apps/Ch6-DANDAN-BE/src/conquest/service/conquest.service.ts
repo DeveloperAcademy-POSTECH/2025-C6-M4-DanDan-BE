@@ -357,15 +357,10 @@ export class ConquestService {
 		);
 
 		// 7. RankingEntryDto 변환 (실제 순위는 offset 기준)
-		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			id: status.userId,
-			userName: status.user?.name || "",
-			userImage: status.user?.profileUrl || null,
-			userWeekScore: status.totalScore,
-			ranking: offset + index + 1,
-			userTeam: status.team?.teamName || "",
-			backgroundColor: status.team?.teamColor || "",
-		}));
+		const rankings: RankingEntryDto[] = this.getRankingEntryDto(
+			userStatuses,
+			offset,
+		);
 
 		// 8. 페이지네이션 메타데이터 계산
 		const totalPages = Math.ceil(total / limit);
@@ -406,6 +401,7 @@ export class ConquestService {
 		limit = 40,
 	): Promise<PaginationResponseDto<RankingEntryDto>> {
 		// 1. 캐시 조회 (페이지별로 캐시)
+		// TODO: 캐싱 로직 주석처리하기
 		const cached = await this.cacheService.get<
 			PaginationResponseDto<RankingEntryDto>
 		>("overall-ranking", periodId, `page:${page}`, `limit:${limit}`);
@@ -428,15 +424,10 @@ export class ConquestService {
 		const total = await this.userPeriodStatusRepository.countByPeriod(periodId);
 
 		// 5. RankingEntryDto 변환 (실제 순위는 offset 기준)
-		const rankings: RankingEntryDto[] = userStatuses.map((status, index) => ({
-			id: status.userId,
-			userName: status.user?.name || "",
-			userImage: status.user?.profileUrl || null,
-			userWeekScore: status.totalScore,
-			ranking: offset + index + 1,
-			userTeam: status.team?.teamName || "",
-			backgroundColor: status.team?.teamColor || "",
-		}));
+		const rankings: RankingEntryDto[] = this.getRankingEntryDto(
+			userStatuses,
+			offset,
+		);
 
 		// 6. 페이지네이션 메타데이터 계산
 		const totalPages = Math.ceil(total / limit);
@@ -817,10 +808,6 @@ export class ConquestService {
 		return result;
 	}
 
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-	// Period Transition Methods (Phase 3.2)
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
 	/**
 	 * 정복전 기간 종료 및 승자 결정
 	 * - 매주 월요일 00:00 실행
@@ -879,6 +866,10 @@ export class ConquestService {
 			await this.userRepository.incrementVictoryCount(winningUserIds);
 		}
 	}
+
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Period Transition Methods (Phase 3.2)
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 	/**
 	 * 랭킹 스냅샷 생성
@@ -1017,10 +1008,6 @@ export class ConquestService {
 		await this.userPeriodStatusRepository.createMany(newAssignments);
 	}
 
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-	// Helper Methods
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
 	/**
 	 * ZoneConquestStatus 동기화 (zone_team_score 기반)
 	 * - zone_team_score의 최고 점수 팀을 기준으로 leadingTeamId 업데이트
@@ -1060,6 +1047,10 @@ export class ConquestService {
 		}
 	}
 
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Helper Methods
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 	/**
 	 * 모든 집계 테이블 동기화
 	 * - 주기적으로 실행하여 데이터 일관성 보장
@@ -1073,10 +1064,6 @@ export class ConquestService {
 		// TODO: Phase 4 - score_acquisition에서 zone_team_score 재계산 (선택적)
 		// await this.syncZoneTeamScoresFromScoreAcquisition(periodId);
 	}
-
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-	// Aggregation Sync Methods (Phase 3.4)
-	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 	/**
 	 * 게임 주기 결과 조회
@@ -1144,6 +1131,10 @@ export class ConquestService {
 		};
 	}
 
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+	// Aggregation Sync Methods (Phase 3.4)
+	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 	/**
 	 * 가장 최근 완료된 게임 주기 결과 조회
 	 * - 내부적으로 getLatestCompletedPeriod()와 getPeriodResult()를 재사용
@@ -1191,5 +1182,18 @@ export class ConquestService {
 			startDate: currentPeriod.startDate,
 			endDate: currentPeriod.endDate,
 		});
+	}
+
+	private getRankingEntryDto(ups: UserPeriodStatus[], offset: number) {
+		return ups.map((status, index) => ({
+			id: status.userId,
+			userName: status.user?.name || "",
+			userImage: status.user?.profileUrl || null,
+			userWeekScore: status.totalScore,
+			ranking: offset + index + 1,
+			userTeam: status.team?.teamName || "",
+			backgroundColor: status.team?.teamColor || "",
+			belonging: status.user?.belonging || "",
+		}));
 	}
 }

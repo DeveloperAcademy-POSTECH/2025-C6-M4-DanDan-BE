@@ -7,7 +7,6 @@ import {
 	IsUrl,
 	IsUUID,
 	MaxLength,
-	MinLength,
 } from "class-validator";
 
 export class UserResponseDto extends BaseDto {
@@ -48,4 +47,14 @@ export class UserResponseDto extends BaseDto {
 	@IsString()
 	@MaxLength(500)
 	profileImageKey?: string | null;
+
+	// Note: UT를 위한 프로퍼티
+	@ApiProperty({
+		description: "소속",
+		example: "아무개중학교",
+		type: "string",
+	})
+	@IsString()
+	@IsOptional()
+	belonging?: string;
 }

@@ -74,4 +74,13 @@ export class User extends Base {
 		(refreshToken) => refreshToken.user,
 	)
 	refreshTokens?: RefreshToken[];
+
+	// Note: 이번 UT를 위한 컬럼
+	@ApiProperty({
+		description: "소속",
+		example: "아무개중학교",
+		type: "string",
+	})
+	@Column({ type: "varchar", length: 255, nullable: true })
+	belonging?: string;
 }

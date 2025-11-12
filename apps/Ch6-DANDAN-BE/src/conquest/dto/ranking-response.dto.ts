@@ -47,6 +47,12 @@ export class RankingEntryDto {
 		example: "#FFFFFF",
 	})
 	backgroundColor!: string;
+
+	@ApiProperty({
+		description: "소속",
+		example: "강서고등학교",
+	})
+	belonging!: string;
 }
 
 /**

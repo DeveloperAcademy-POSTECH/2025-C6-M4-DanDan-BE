@@ -1,12 +1,6 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { Exclude } from "class-transformer";
-import {
-	IsNotEmpty,
-	IsOptional,
-	IsString,
-	MaxLength,
-	MinLength,
-} from "class-validator";
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
 /**
  * 팀 이름으로 게스트 회원가입 요청 DTO
@@ -39,4 +33,14 @@ export class GuestRegisterByTeamNameDto {
 	@Exclude()
 	@IsOptional()
 	file?: Express.Multer.File;
+
+	// Note: UT를 위한 프로퍼티
+	@ApiProperty({
+		description: "소속",
+		example: "아무개중학교",
+		type: "string",
+	})
+	@IsString()
+	@IsOptional()
+	belonging?: string;
 }

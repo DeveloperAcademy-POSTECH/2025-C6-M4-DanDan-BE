@@ -1,3 +1,4 @@
+import { CreateUserVO } from "@auth/vo/create-user.vo";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "@user/entity/user.entity";
@@ -18,19 +19,13 @@ export class UserRepository {
 	/**
 	 * User 생성
 	 */
-	async create(data: {
-		name: string;
-		profileData?: {
-			profileUrl: string;
-			profileImageKey: string;
-		};
-		isGuest: boolean;
-	}): Promise<User> {
+	async create(data: CreateUserVO): Promise<User> {
 		const user = this.repo.create({
 			name: data.name,
 			profileUrl: data.profileData?.profileUrl,
 			profileImageKey: data.profileData?.profileImageKey,
 			isGuest: data.isGuest,
+			belonging: data.belonging,
 		});
 		return this.repo.save(user);
 	}

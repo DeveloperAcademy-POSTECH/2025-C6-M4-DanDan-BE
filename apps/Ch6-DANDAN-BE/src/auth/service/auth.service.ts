@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { RefreshTokenRepository } from "@auth/repository";
 import { signAccessToken, signRefreshToken } from "@auth/util/jwt.util";
+import { CreateUserVO } from "@auth/vo/create-user.vo";
 import {
 	JWT_REFRESH_PAYLOAD_TYPE,
 	jwtConfig,
@@ -32,16 +33,19 @@ export class AuthService {
 		private readonly jwtRefreshCfg: ConfigType<typeof jwtRefreshConfig>,
 	) {}
 
-	async registerGuest(input: {
-		name: string;
-		profileData?: { profileUrl: string; profileImageKey: string };
-	}): Promise<{ user: User; accessToken: string; refreshToken: string }> {
+	async registerGuest(
+		input: CreateUserVO,
+	): Promise<{ user: User; accessToken: string; refreshToken: string }> {
 		// UserRepository를 통한 User 생성
 		const user = await this.userRepo.create({
 			name: input.name,
+			belonging: input.belonging,
 			profileData: input.profileData,
-			isGuest: true,
+			isGuest: input.isGuest,
 		});
+
+		console.log("register user dto: ", JSON.stringify(input));
+		console.log("register user: ", JSON.stringify(user));
 
 		// 토큰 발급
 		const { accessToken, refreshToken, jti, exp } =

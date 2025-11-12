@@ -2,6 +2,7 @@ import {
 	AuthTokensDto,
 	guestRegisterResponseDto,
 } from "@auth/dto/guest-register-response.dto";
+import { CreateUserVO } from "@auth/vo/create-user.vo";
 import { Public } from "@common/decorator";
 import {
 	ApiErrorResponseData,
@@ -46,6 +47,7 @@ export class AuthController {
 		summary: "게스트 회원 등록 및 프로필 사진 업로드",
 		description:
 			"게스트 사용자를 등록하고 프로필 이미지를 업로드한 후 Access/Refresh 토큰을 발급합니다.",
+		deprecated: true,
 	})
 	@ApiBody({
 		description: "게스트 회원가입 정보 및 프로필 이미지",
@@ -97,10 +99,7 @@ export class AuthController {
 		@UploadedFile(profileFilePipe)
 		file?: Express.Multer.File,
 	): Promise<guestRegisterResponseDto> {
-		let input: {
-			name: string;
-			profileData?: { profileUrl: string; profileImageKey: string };
-		} = { name: dto.name };
+		let input: CreateUserVO = { name: dto.name, isGuest: true };
 
 		if (!(await this.conquestService.isTeamExist(dto.teamId))) {
 			throw new BadRequestException("존재하지 않는 팀입니다.");
@@ -183,6 +182,11 @@ export class AuthController {
 					description: "팀 이름 (예: 백팀, 청팀)",
 					example: "백팀",
 				},
+				belonging: {
+					type: "string",
+					description: "소속",
+					example: "강서고등학교",
+				},
 			},
 			required: ["name", "teamName"],
 		},
@@ -211,10 +215,11 @@ export class AuthController {
 		@UploadedFile(profileFilePipe)
 		file?: Express.Multer.File,
 	): Promise<guestRegisterResponseDto> {
-		let input: {
-			name: string;
-			profileData?: { profileUrl: string; profileImageKey: string };
-		} = { name: dto.name };
+		let input: CreateUserVO = {
+			name: dto.name,
+			belonging: dto.belonging ?? null,
+			isGuest: true,
+		};
 
 		// 1. 팀 이름으로 팀 조회 (없으면 NotFoundException 발생)
 		const team = await this.conquestService.getTeamByName(dto.teamName);
@@ -258,6 +263,7 @@ export class AuthController {
 			user: new UserResponseDto({
 				id: user.id,
 				name: user.name,
+				belonging: user.belonging,
 				profileUrl: user.profileUrl,
 				profileImageKey: user.profileImageKey,
 			}),
