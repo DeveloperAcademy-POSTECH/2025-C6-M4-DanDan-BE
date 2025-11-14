@@ -1,6 +1,7 @@
 import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
+import { ConquestService } from "../service/conquest.service";
 import { RedisCacheService } from "../service/redis-cache.service";
 
 /**
@@ -16,12 +17,14 @@ export interface ScoreAcquiredEvent {
 
 /**
  * 정복전 이벤트 리스너
+ * - 점수 획득 시 구역 정복 상태 실시간 업데이트
  * - 점수 획득 시 캐시 무효화 처리
  * - 비동기 이벤트 처리로 메인 트랜잭션에 영향 없음
  */
 @Injectable()
 export class ConquestEventListener {
 	constructor(
+		private readonly conquestService: ConquestService,
 		private readonly cacheService: RedisCacheService,
 		@Inject(WINSTON_MODULE_NEST_PROVIDER)
 		private readonly logger: LoggerService,
@@ -29,6 +32,7 @@ export class ConquestEventListener {
 
 	/**
 	 * 점수 획득 이벤트 처리
+	 * - 구역 정복 상태 실시간 업데이트
 	 * - 관련된 모든 캐시를 무효화
 	 */
 	@OnEvent("score.acquired", { async: true })
@@ -38,31 +42,38 @@ export class ConquestEventListener {
 		);
 
 		try {
-			const { userId, periodId, teamId } = event;
+			const { userId, periodId, zoneId, teamId } = event;
 
-			// 병렬로 캐시 무효화 실행 (성능 최적화)
+			// 1. zone_conquest_status 즉시 업데이트 (DB 업데이트)
+			await this.conquestService.updateSingleZoneConquestStatus(
+				periodId,
+				zoneId,
+			);
+
+			// 2. 병렬로 캐시 무효화 실행 (성능 최적화)
 			await Promise.allSettled([
-				// 1. 랭킹 관련 캐시 무효화
+				// 랭킹 관련 캐시 무효화
 				this.cacheService.invalidateRankings(periodId),
 
-				// 2. 구역 상태 캐시 무효화 (선두 팀 변경 가능성)
+				// 구역 상태 캐시 무효화 (선두 팀 변경 가능성)
 				this.cacheService.invalidateZoneStatus(periodId),
 
-				// 3. 특정 사용자 순위 캐시 무효화
+				// 특정 사용자 순위 캐시 무효화
 				this.cacheService.invalidateUserRank(periodId, userId),
 
-				// 4. 특정 팀 캐시 무효화 (팀 랭킹 + 통계)
+				// 특정 팀 캐시 무효화 (팀 랭킹 + 통계)
 				this.cacheService.invalidateTeamCache(periodId, teamId),
 			]);
 
 			this.logger.log(
-				`Successfully invalidated caches for period: ${periodId}`,
+				`Zone ${zoneId} conquest status updated and caches invalidated for period ${periodId}`,
 			);
 		} catch (error) {
 			this.logger.error(
 				`Error handling score.acquired event: ${error.message}`,
 				error.stack,
 			);
+			// 에러를 throw하지 않음 - 이벤트 핸들러 크래시 방지
 		}
 	}
 

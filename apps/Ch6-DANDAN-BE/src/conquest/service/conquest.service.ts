@@ -1046,6 +1046,47 @@ export class ConquestService {
 		}
 	}
 
+	/**
+	 * 특정 구역의 정복 상태를 즉시 업데이트 (실시간)
+	 * - 점수 획득 시 해당 구역의 leadingTeam만 재계산
+	 * - zone_team_score 테이블 기반으로 최고 점수 팀 결정
+	 * - 동점인 경우 null로 설정
+	 *
+	 * @param periodId - 게임 주기 ID
+	 * @param zoneId - 구역 ID
+	 */
+	async updateSingleZoneConquestStatus(
+		periodId: string,
+		zoneId: number,
+	): Promise<void> {
+		// 1. 해당 구역의 팀 점수 조회 (점수 내림차순 정렬됨)
+		const teamScores =
+			await this.zoneTeamScoreRepository.findZoneScoresByPeriod(
+				periodId,
+				zoneId,
+			);
+
+		// 2. 최고 점수 팀 결정
+		let leadingTeamId: string | null = null;
+
+		if (teamScores.length > 0) {
+			const topScore = teamScores[0].totalScore;
+			const topTeams = teamScores.filter((s) => s.totalScore === topScore);
+
+			// 동점이 아닌 경우에만 leadingTeamId 설정
+			if (topTeams.length === 1) {
+				leadingTeamId = topTeams[0].teamId;
+			}
+		}
+
+		// 3. ZoneConquestStatus 업데이트 (upsert)
+		await this.zoneConquestStatusRepository.upsert({
+			periodId,
+			zoneId,
+			leadingTeamId,
+		});
+	}
+
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 	// Helper Methods
 	// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
