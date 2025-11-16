@@ -2,12 +2,11 @@ import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
 import { ConquestService } from "../service/conquest.service";
-import { RedisCacheService } from "../service/redis-cache.service";
 
 /**
  * 정복전 스케줄러
  * - Cron Job을 통한 주기적인 작업 실행
- * - 정복전 기간 전환, 집계 동기화, 캐시 워밍업 등
+ * - 정복전 기간 전환, 집계 동기화
  */
 @Injectable()
 export class ConquestScheduler {
@@ -15,7 +14,6 @@ export class ConquestScheduler {
 		@Inject(WINSTON_MODULE_NEST_PROVIDER)
 		private readonly logger: LoggerService,
 		private readonly conquestService: ConquestService,
-		private readonly cacheService: RedisCacheService,
 	) {}
 
 	/**
@@ -61,11 +59,6 @@ export class ConquestScheduler {
 				newPeriod.id,
 			);
 
-			// 6. 모든 캐시 무효화 (새 기간이 시작되었으므로)
-			this.logger.log("Step 5: Invalidating all caches...");
-			await this.cacheService.invalidateAllForPeriod(currentPeriod.id);
-			await this.cacheService.invalidateAllForPeriod(newPeriod.id);
-
 			this.logger.log(
 				`=== Period Transition Completed Successfully (Week ${currentPeriod.weekIndex} → Week ${newPeriod.weekIndex}) ===`,
 			);
@@ -109,58 +102,58 @@ export class ConquestScheduler {
 
 	/**
 	 * 매 5분마다 - 랭킹 캐시 워밍업
+	 * NOTE: 캐싱 비활성화로 인해 주석처리 (추후 캐싱 재적용 시 활성화)
 	 * - 자주 조회되는 랭킹 데이터를 미리 캐싱
 	 * - 캐시 만료 직전에 갱신하여 사용자 경험 향상
 	 */
-	// todo: 나중에 다시 이해하기
-	@Cron(CronExpression.EVERY_5_MINUTES, {
-		name: "cache-warmup",
-		timeZone: "Asia/Seoul",
-	})
-	async handleCacheWarmup() {
-		this.logger.log("=== Cache Warmup Started ===");
-		try {
-			// 1. 현재 활성 기간 조회
-			const currentPeriod = await this.conquestService.getCurrentPeriod();
-
-			// 2. 모든 팀 조회
-			const teams = await this.conquestService.getAllTeams();
-
-			// 3. 각 팀의 통계 캐시 워밍업
-			const warmupPromises: Promise<any>[] = teams.map(async (team) => {
-				try {
-					// 팀 통계 조회 (캐시 저장됨)
-					await this.conquestService.getTeamStats(currentPeriod.id, team.id);
-				} catch (error) {
-					this.logger.warn(
-						`Cache warmup failed for team ${team.teamName}: ${error.message}`,
-					);
-				}
-			});
-
-			// 4. 전체 랭킹 캐시 워밍업 (첫 페이지만 캐싱)
-			warmupPromises.push(
-				this.conquestService.getOverallRanking(currentPeriod.id, 1, 40),
-			);
-
-			// 5. 팀 간 랭킹 캐시 워밍업 (점령 구역 수 기준)
-			warmupPromises.push(
-				this.conquestService.getTeamsRanking(currentPeriod.id),
-			);
-
-			// 6. 구역 상태 캐시 워밍업
-			warmupPromises.push(
-				this.conquestService.getZonesConquestStatus(currentPeriod.id),
-			);
-
-			// 7. 모든 워밍업 작업 실행 (병렬)
-			await Promise.allSettled(warmupPromises);
-
-			this.logger.log(
-				`Cache warmup completed for ${teams.length} teams + overall ranking + teams ranking + zone status`,
-			);
-		} catch (error) {
-			this.logger.error(`Cache warmup failed: ${error.message}`, error.stack);
-		}
-	}
+	// @Cron(CronExpression.EVERY_5_MINUTES, {
+	// 	name: "cache-warmup",
+	// 	timeZone: "Asia/Seoul",
+	// })
+	// async handleCacheWarmup() {
+	// 	this.logger.log("=== Cache Warmup Started ===");
+	// 	try {
+	// 		// 1. 현재 활성 기간 조회
+	// 		const currentPeriod = await this.conquestService.getCurrentPeriod();
+	//
+	// 		// 2. 모든 팀 조회
+	// 		const teams = await this.conquestService.getAllTeams();
+	//
+	// 		// 3. 각 팀의 통계 캐시 워밍업
+	// 		const warmupPromises: Promise<any>[] = teams.map(async (team) => {
+	// 			try {
+	// 				// 팀 통계 조회 (캐시 저장됨)
+	// 				await this.conquestService.getTeamStats(currentPeriod.id, team.id);
+	// 			} catch (error) {
+	// 				this.logger.warn(
+	// 					`Cache warmup failed for team ${team.teamName}: ${error.message}`,
+	// 				);
+	// 			}
+	// 		});
+	//
+	// 		// 4. 전체 랭킹 캐시 워밍업 (첫 페이지만 캐싱)
+	// 		warmupPromises.push(
+	// 			this.conquestService.getOverallRanking(currentPeriod.id, 1, 40),
+	// 		);
+	//
+	// 		// 5. 팀 간 랭킹 캐시 워밍업 (점령 구역 수 기준)
+	// 		warmupPromises.push(
+	// 			this.conquestService.getTeamsRanking(currentPeriod.id),
+	// 		);
+	//
+	// 		// 6. 구역 상태 캐시 워밍업
+	// 		warmupPromises.push(
+	// 			this.conquestService.getZonesConquestStatus(currentPeriod.id),
+	// 		);
+	//
+	// 		// 7. 모든 워밍업 작업 실행 (병렬)
+	// 		await Promise.allSettled(warmupPromises);
+	//
+	// 		this.logger.log(
+	// 			`Cache warmup completed for ${teams.length} teams + overall ranking + teams ranking + zone status`,
+	// 		);
+	// 	} catch (error) {
+	// 		this.logger.error(`Cache warmup failed: ${error.message}`, error.stack);
+	// 	}
+	// }
 }
