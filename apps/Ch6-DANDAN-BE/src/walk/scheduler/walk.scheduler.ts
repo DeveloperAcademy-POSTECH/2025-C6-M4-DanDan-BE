@@ -1,3 +1,4 @@
+import { getKSTYesterdayEnd } from "@common/util/kst-date.util";
 import { Inject, Injectable, LoggerService } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { WINSTON_MODULE_NEST_PROVIDER } from "nest-winston";
@@ -26,10 +27,8 @@ export class WalkScheduler {
 	async handleDailyZoneCheckCleanup() {
 		this.logger.log("=== Daily Zone Check Cleanup Started ===");
 		try {
-			// 어제 자정 이전 데이터 삭제
-			const yesterday = new Date();
-			yesterday.setDate(yesterday.getDate() - 1);
-			yesterday.setHours(23, 59, 59, 999);
+			// KST 기준 어제 23:59:59.999 이전 데이터 삭제
+			const yesterday = getKSTYesterdayEnd();
 
 			const deletedCount =
 				await this.dailyZoneCheckRepository.deleteOldRecords(yesterday);

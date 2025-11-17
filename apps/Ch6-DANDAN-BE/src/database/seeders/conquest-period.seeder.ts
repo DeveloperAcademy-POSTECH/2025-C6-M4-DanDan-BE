@@ -1,4 +1,8 @@
-import { getWeekOfMonth } from "@common/util/date.util";
+import {
+	getKSTThisWeekMonday,
+	getKSTThisWeekSunday,
+	getKSTWeekOfMonth,
+} from "@common/util/kst-date.util";
 import {
 	ConquestPeriod,
 	ConquestPeriodStatus,
@@ -26,19 +30,13 @@ export class ConquestPeriodSeeder {
 			return;
 		}
 
-		// 이번 주 월요일 00:00 계산
-		const now = new Date();
-		const currentWeekMonday = this.getCurrentWeekMonday(now);
-		currentWeekMonday.setHours(0, 0, 0, 0);
-
-		// 종료일 계산 (시작일 + 6일 23:59:59.999 = 일요일 마지막 순간)
-		const endDate = new Date(currentWeekMonday);
-		endDate.setDate(endDate.getDate() + 6);
-		endDate.setHours(23, 59, 59, 999);
+		// KST 기준 이번 주 월요일 00:00:00.000 ~ 일요일 23:59:59.999
+		const currentWeekMonday = getKSTThisWeekMonday();
+		const endDate = getKSTThisWeekSunday();
 
 		// 첫 번째 정복전 기간 생성
 		const period = periodRepository.create({
-			weekIndex: getWeekOfMonth(currentWeekMonday),
+			weekIndex: getKSTWeekOfMonth(currentWeekMonday),
 			startDate: currentWeekMonday,
 			endDate,
 			status: ConquestPeriodStatus.ACTIVE,

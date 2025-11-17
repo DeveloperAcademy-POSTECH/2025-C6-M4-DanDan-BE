@@ -1,3 +1,4 @@
+import { formatKSTDate, getKSTTodayStart } from "@common/util/kst-date.util";
 import { UserPeriodStatusRepository } from "@conquest/repository/user-period-status.repository";
 import { ZoneTeamScoreRepository } from "@conquest/repository/zone-team-score.repository";
 import { ConquestService } from "@conquest/service/conquest.service";
@@ -54,9 +55,8 @@ export class WalkService {
 		// 2. 현재 활성 Period 조회
 		const currentPeriod = await this.conquestService.getCurrentPeriod();
 
-		// 3. 중복 체크 (오늘 같은 구역 완료했는지)
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
+		// 3. KST 기준 오늘 중복 체크 (오늘 같은 구역 완료했는지)
+		const today = getKSTTodayStart();
 
 		const existing = await this.walkCompletionRepository.findByUserZoneAndDate(
 			userId,
@@ -99,10 +99,9 @@ export class WalkService {
 		// 1. 모든 Zone 조회
 		const allZones = await this.zoneService.getAllZones();
 
-		// 2. 오늘 날짜
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
-		const todayStr = today.toISOString().split("T")[0];
+		// 2. KST 기준 오늘 날짜
+		const today = getKSTTodayStart();
+		const todayStr = formatKSTDate(today);
 
 		// 3. 오늘의 DailyZoneCheck 조회
 		const dailyChecks = await this.dailyZoneCheckRepository.findByUserAndDate(
@@ -160,9 +159,8 @@ export class WalkService {
 		userId: string,
 		dto: AcquireScoreDto,
 	): Promise<AcquireScoreResponseDto> {
-		// 1. 오늘 날짜 계산
-		const today = new Date();
-		today.setHours(0, 0, 0, 0);
+		// 1. KST 기준 오늘 날짜 계산
+		const today = getKSTTodayStart();
 
 		// 2. 오늘의 WalkCompletion 조회
 		const walkCompletion =

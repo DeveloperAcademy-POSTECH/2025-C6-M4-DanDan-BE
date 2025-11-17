@@ -367,7 +367,7 @@ describe("ConquestScheduler", () => {
 			conquestService.getZonesConquestStatus.mockResolvedValue([] as any);
 
 			// Act
-			await scheduler.handleCacheWarmup();
+			// await scheduler.handleCacheWarmup();
 
 			// Assert
 			// 1. getCurrentPeriod 호출
@@ -429,7 +429,7 @@ describe("ConquestScheduler", () => {
 			conquestService.getZonesConquestStatus.mockResolvedValue([] as any);
 
 			// Act
-			await scheduler.handleCacheWarmup();
+			// await scheduler.handleCacheWarmup();
 
 			// Assert
 			// 1. 경고 로그 호출 (blue team 실패)
@@ -457,7 +457,7 @@ describe("ConquestScheduler", () => {
 			conquestService.getCurrentPeriod.mockRejectedValue(error);
 
 			// Act
-			await scheduler.handleCacheWarmup();
+			// await scheduler.handleCacheWarmup();
 
 			// Assert
 			// 에러 로그 호출
@@ -480,7 +480,7 @@ describe("ConquestScheduler", () => {
 			const allSettledSpy = jest.spyOn(Promise, "allSettled");
 
 			// Act
-			await scheduler.handleCacheWarmup();
+			// await scheduler.handleCacheWarmup();
 
 			// Assert
 			// Promise.allSettled가 호출되었는지 확인

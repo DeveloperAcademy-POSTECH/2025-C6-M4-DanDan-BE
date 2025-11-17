@@ -1,5 +1,11 @@
 import { PaginationResponseDto } from "@common/dto";
-import { getWeekOfMonth } from "@common/util/date.util";
+import {
+	getKSTThisWeekMonday,
+	getKSTThisWeekSunday,
+	getKSTTodayStart,
+	getKSTTomorrowStart,
+	getKSTWeekOfMonth,
+} from "@common/util/kst-date.util";
 import {
 	BadRequestException,
 	Injectable,
@@ -952,17 +958,14 @@ export class ConquestService {
 	 * - weekIndex는 해당 월의 주차로 계산 (매월 1주차부터 시작)
 	 */
 	async startNewPeriod(): Promise<ConquestPeriod> {
-		// 1. 현재 시간을 기준으로 시작일 설정 (스케줄러가 월요일 00:01에 실행)
-		const startDate = new Date();
-		startDate.setHours(0, 0, 0, 0);
+		// 1. KST 기준 이번 주 월요일 00:00:00.000 (스케줄러가 KST 월요일 00:01에 실행)
+		const startDate = getKSTThisWeekMonday();
 
-		// 2. weekIndex 계산 (해당 월의 몇 주차)
-		const weekIndex = getWeekOfMonth(startDate);
+		// 2. KST 기준 weekIndex 계산 (해당 월의 몇 주차)
+		const weekIndex = getKSTWeekOfMonth(startDate);
 
-		// 3. 종료일 계산 (시작일 + 6일 23:59:59.999 = 일요일 마지막 순간)
-		const endDate = new Date(startDate);
-		endDate.setDate(endDate.getDate() + 6);
-		endDate.setHours(23, 59, 59, 999);
+		// 3. KST 기준 이번 주 일요일 23:59:59.999
+		const endDate = getKSTThisWeekSunday();
 
 		// 4. 새 기간 생성
 		return await this.conquestPeriodRepository.create({
@@ -1206,11 +1209,9 @@ export class ConquestService {
 				b.teamName.localeCompare(a.teamName, "en", { sensitivity: "base" }),
 			);
 
-		// 3. 오늘 사용자가 획득한 점수 계산 (score_acquisition 직접 조회)
-		const todayStart = new Date();
-		todayStart.setHours(0, 0, 0, 0);
-		const todayEnd = new Date(todayStart);
-		todayEnd.setDate(todayEnd.getDate() + 1);
+		// 3. KST 기준 오늘 사용자가 획득한 점수 계산 (score_acquisition 직접 조회)
+		const todayStart = getKSTTodayStart();
+		const todayEnd = getKSTTomorrowStart();
 
 		const userDailyScore =
 			await this.scoreAcquisitionRepository.countByUserPeriodAndDateRange(
