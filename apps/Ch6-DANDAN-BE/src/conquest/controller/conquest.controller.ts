@@ -49,6 +49,7 @@ import {
 	TeamsRankingResponseDto,
 	UploadMapResponseDto,
 	ZoneDetailResponseDto,
+	ZoneStatusDto,
 } from "../dto";
 import { ConquestService } from "../service/conquest.service";
 
@@ -211,6 +212,38 @@ export class ConquestController {
 			zoneId: zone.zoneId,
 			leadingTeamName: zone.leadingTeamName,
 		}));
+	}
+
+	@Get("zones/status-detail")
+	@Public()
+	@ApiOperation({
+		summary: "전체 구역 정복 상태 상세 조회",
+		description:
+			"모든 구역의 상세 정복 상태를 한 번에 조회합니다. 구역 ID, 선두 팀 정보, 팀별 점수를 포함합니다.",
+	})
+	@ApiQuery({
+		name: "periodId",
+		required: false,
+		description: "정복전 기간 ID (미제공 시 현재 기간)",
+	})
+	@ApiOkResponseArray(ZoneStatusDto, "전체 구역 상세 정보 조회 성공")
+	async getZonesConquestStatusDetail(
+		@Query("periodId") periodId?: string,
+	): Promise<ZoneStatusDto[]> {
+		// 1. periodId가 없으면 현재 Period 사용
+		const targetPeriodId =
+			periodId || (await this.conquestService.getCurrentPeriod()).id;
+
+		// 2. 전체 구역 상태 조회 (상세 정보 포함)
+		const zones =
+			await this.conquestService.getZonesConquestStatus(targetPeriodId);
+
+		// 3. 각 구역의 teamScores를 팀 이름 순으로 정렬
+		for (const zone of zones) {
+			zone.teamScores.sort((a, b) => a.teamName.localeCompare(b.teamName));
+		}
+
+		return zones;
 	}
 
 	@Get("zones/:zoneId/status")

@@ -178,40 +178,46 @@ export class ConquestService {
 		// 2. 모든 구역 조회
 		const allZones = await this.zoneService.getAllZones();
 
-		// 3. 구역별 정복 상태 조회
+		// 3. 모든 팀 조회 (점수 없는 팀도 표시하기 위해)
+		const allTeams = await this.teamRepository.findAllTeams();
+
+		// 4. 구역별 정복 상태 조회
 		const conquestStatuses =
 			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
 
-		// 4. 모든 구역의 팀 점수 조회 (전체 구역)
+		// 5. 모든 구역의 팀 점수 조회 (전체 구역)
 		const zoneTeamScores =
 			await this.zoneTeamScoreRepository.findAllZoneScoresByPeriod(periodId);
 
-		// 5. Map으로 변환 (zone_id -> conquest status)
+		// 6. Map으로 변환 (zone_id -> conquest status)
 		const statusMap = new Map<number, (typeof conquestStatuses)[0]>();
 		for (const status of conquestStatuses) {
 			statusMap.set(status.zoneId, status);
 		}
 
-		// 6. Map으로 변환 (zone_id -> team scores)
-		const scoresMap = new Map<number, typeof zoneTeamScores>();
+		// 7. Map으로 변환 (zone_id -> team_id -> score)
+		const scoresMap = new Map<number, Map<string, number>>();
 		for (const score of zoneTeamScores) {
 			if (!scoresMap.has(score.zoneId)) {
-				scoresMap.set(score.zoneId, []);
+				scoresMap.set(score.zoneId, new Map());
 			}
-			scoresMap.get(score.zoneId)?.push(score);
+			scoresMap.get(score.zoneId)?.set(score.teamId, score.totalScore);
 		}
 
-		// 7. 응답 데이터 구성
+		// 8. 응답 데이터 구성
 		const zoneStatuses: ZoneStatusDto[] = allZones.map((zone) => {
 			const status = statusMap.get(zone.id);
-			const teamScores = scoresMap.get(zone.id) || [];
+			const zoneScoreMap = scoresMap.get(zone.id) || new Map();
 
-			// 팀 점수 DTO 변환
-			const teamScoreDtos: TeamScoreDto[] = teamScores.map((score) => ({
-				teamId: score.teamId,
-				teamName: score.team?.teamName || "",
-				totalScore: score.totalScore,
+			// 모든 팀에 대한 DTO 생성 (점수 없으면 0)
+			const teamScoreDtos: TeamScoreDto[] = allTeams.map((team) => ({
+				teamId: team.id,
+				teamName: team.teamName,
+				totalScore: zoneScoreMap.get(team.id) || 0,
 			}));
+
+			// 팀 이름 오름차순 정렬 (일관된 순서 보장)
+			teamScoreDtos.sort((a, b) => a.teamName.localeCompare(b.teamName));
 
 			return {
 				zoneId: zone.id,
