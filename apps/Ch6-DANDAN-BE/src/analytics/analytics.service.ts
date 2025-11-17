@@ -573,26 +573,66 @@ export class AnalyticsService {
 	// ============================================
 
 	/**
+	 * 6-1. 데이터베이스 점수 획득 데이터 디버깅
+	 * (개발/테스트용 - 프로덕션에서는 제거 권장)
+	 */
+	async debugScoreAcquisitionData(startDate?: string, endDate?: string) {
+		const baseQuery = `
+      SELECT
+        COUNT(*) as total_count,
+        MIN("acquiredAt") as earliest_record,
+        MAX("acquiredAt") as latest_record,
+        MIN("acquiredAt" AT TIME ZONE 'UTC') as earliest_utc,
+        MAX("acquiredAt" AT TIME ZONE 'UTC') as latest_utc,
+        COUNT(DISTINCT DATE("acquiredAt" AT TIME ZONE 'UTC')) as unique_dates
+      FROM score_acquisition
+    `;
+
+		const whereClause =
+			startDate && endDate
+				? `WHERE "acquiredAt" AT TIME ZONE 'UTC' >= $1::timestamp AND "acquiredAt" AT TIME ZONE 'UTC' < ($2::timestamp + INTERVAL '1 day')`
+				: "";
+
+		const params = startDate && endDate ? [startDate, endDate] : [];
+
+		const result = await this.dataSource.query(baseQuery + whereClause, params);
+
+		console.log("[Analytics] Debug score_acquisition data:", result[0]);
+		return result[0];
+	}
+
+	/**
 	 * 6-2. 시간대별 활동 패턴 (특정 기간)
 	 */
 	async getTimeRangeActivity(
 		startDate: string,
 		endDate: string,
 	): Promise<ITimeRangeActivity[]> {
+		// Debug logging
+		console.log("[Analytics] getTimeRangeActivity params:", {
+			startDate,
+			endDate,
+		});
+
 		const result = await this.dataSource.query(
 			`
       SELECT
-        DATE("acquiredAt")::text as "activityDate",
-        EXTRACT(HOUR FROM "acquiredAt")::int as "hour",
+        DATE("acquiredAt" AT TIME ZONE 'UTC')::text as "activityDate",
+        EXTRACT(HOUR FROM "acquiredAt" AT TIME ZONE 'UTC')::int as "hour",
         COUNT(*)::int as "scoreCount",
         COUNT(DISTINCT "userId")::int as "uniqueUsers"
       FROM score_acquisition
-      WHERE "acquiredAt" >= $1::date
-        AND "acquiredAt" < ($2::date + INTERVAL '1 day')
-      GROUP BY DATE("acquiredAt"), EXTRACT(HOUR FROM "acquiredAt")
+      WHERE "acquiredAt" AT TIME ZONE 'UTC' >= $1::timestamp
+        AND "acquiredAt" AT TIME ZONE 'UTC' < ($2::timestamp + INTERVAL '1 day')
+      GROUP BY DATE("acquiredAt" AT TIME ZONE 'UTC'), EXTRACT(HOUR FROM "acquiredAt" AT TIME ZONE 'UTC')
       ORDER BY "activityDate", "hour"
     `,
 			[startDate, endDate],
+		);
+
+		console.log(
+			"[Analytics] getTimeRangeActivity result count:",
+			result.length,
 		);
 
 		return result;
