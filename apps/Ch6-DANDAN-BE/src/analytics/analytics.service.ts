@@ -587,7 +587,8 @@ export class AnalyticsService {
         COUNT(*)::int as "scoreCount",
         COUNT(DISTINCT "userId")::int as "uniqueUsers"
       FROM score_acquisition
-      WHERE DATE("acquiredAt") BETWEEN $1 AND $2
+      WHERE "acquiredAt" >= $1::date
+        AND "acquiredAt" < ($2::date + INTERVAL '1 day')
       GROUP BY DATE("acquiredAt"), EXTRACT(HOUR FROM "acquiredAt")
       ORDER BY "activityDate", "hour"
     `,
