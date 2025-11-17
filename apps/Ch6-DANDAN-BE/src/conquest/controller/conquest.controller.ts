@@ -14,7 +14,6 @@ import {
 	FileTypeValidator,
 	Get,
 	MaxFileSizeValidator,
-	NotFoundException,
 	Param,
 	ParseFilePipe,
 	ParseIntPipe,
@@ -204,14 +203,10 @@ export class ConquestController {
 		const targetPeriodId =
 			periodId || (await this.conquestService.getCurrentPeriod()).id;
 
-		const zones =
-			await this.conquestService.getZonesConquestStatus(targetPeriodId);
-
-		// 간소화된 응답으로 변환
-		return zones.map((zone) => ({
-			zoneId: zone.zoneId,
-			leadingTeamName: zone.leadingTeamName,
-		}));
+		// 간소화된 응답 직접 반환 (성능 최적화)
+		return await this.conquestService.getSimpleZonesConquestStatus(
+			targetPeriodId,
+		);
 	}
 
 	@Get("zones/status-detail")

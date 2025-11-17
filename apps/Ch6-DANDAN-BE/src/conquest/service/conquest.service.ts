@@ -24,6 +24,7 @@ import {
 	PastWeekHistoryDto,
 	PeriodResultResponseDto,
 	RankingEntryDto,
+	SimpleZoneStatusDto,
 	TeamScoreDto,
 	TeamStatsResponseDto,
 	TeamsRankingDto,
@@ -43,7 +44,6 @@ import { TeamRepository } from "../repository/team.repository";
 import { UserPeriodStatusRepository } from "../repository/user-period-status.repository";
 import { ZoneConquestStatusRepository } from "../repository/zone-conquest-status.repository";
 import { ZoneTeamScoreRepository } from "../repository/zone-team-score.repository";
-import { RedisCacheService } from "./redis-cache.service";
 
 /**
  * 정복전 비즈니스 로직 서비스
@@ -60,7 +60,6 @@ export class ConquestService {
 		private readonly periodUserMapRepository: PeriodUserMapRepository,
 		private readonly userRepository: UserRepository,
 		private readonly zoneService: ZoneService,
-		private readonly cacheService: RedisCacheService,
 		private readonly storageService: StorageService,
 		private readonly scoreAcquisitionRepository: ScoreAcquisitionRepository,
 	) {}
@@ -232,6 +231,41 @@ export class ConquestService {
 		// await this.cacheService.setZoneStatus(periodId, zoneStatuses);
 
 		return zoneStatuses;
+	}
+
+	/**
+	 * 전체 구역 정복 상태 조회 (간소화 버전)
+	 * - 지도 렌더링을 위한 최소 데이터만 반환
+	 * - 팀 점수 정보 없이 구역 ID와 선두 팀 이름만 포함
+	 * - 성능 최적화: 불필요한 팀/점수 조회 제거
+	 */
+	async getSimpleZonesConquestStatus(
+		periodId: string,
+	): Promise<SimpleZoneStatusDto[]> {
+		// 1. 모든 구역 조회
+		const allZones = await this.zoneService.getAllZones();
+
+		// 2. 구역별 정복 상태 조회
+		const conquestStatuses =
+			await this.zoneConquestStatusRepository.findAllByPeriod(periodId);
+
+		// 3. Map으로 변환 (zone_id -> conquest status)
+		const statusMap = new Map<number, (typeof conquestStatuses)[0]>();
+		for (const status of conquestStatuses) {
+			statusMap.set(status.zoneId, status);
+		}
+
+		// 4. 간소화된 응답 데이터 구성
+		const simpleStatuses: SimpleZoneStatusDto[] = allZones.map((zone) => {
+			const status = statusMap.get(zone.id);
+
+			return {
+				zoneId: zone.id,
+				leadingTeamName: status?.leadingTeam?.teamName || null,
+			};
+		});
+
+		return simpleStatuses;
 	}
 
 	/**
