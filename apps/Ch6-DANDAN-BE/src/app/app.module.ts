@@ -46,6 +46,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import Joi from "joi";
 import { WinstonModule } from "nest-winston";
+import { AnalyticsModule } from "@/analytics/analytics.module";
 import { AuthModule } from "@/auth/auth.module";
 import { ConquestModule } from "@/conquest/conquest.module";
 import { ScoreModule } from "@/score/score.module";
@@ -178,6 +179,7 @@ import { ZoneModule } from "@/zone/zone.module";
 		WalkModule,
 		ZoneModule,
 		ScoreModule,
+		AnalyticsModule,
 	],
 	controllers: [],
 	providers: [
