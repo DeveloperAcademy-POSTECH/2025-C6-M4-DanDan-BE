@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { UserRepository } from "@user/repository";
 import { ConquestService } from "@/conquest/service/conquest.service";
+import { ScoreAcquisitionRepository } from "@/score/repository/score-acquisition.repository";
 import {
 	CurrentWeekActivityDto,
 	MyPageResponseDto,
@@ -12,6 +13,7 @@ export class UserService {
 	constructor(
 		private readonly userRepository: UserRepository,
 		private readonly conquestService: ConquestService,
+		private readonly scoreAcquisitionRepository: ScoreAcquisitionRepository,
 	) {}
 
 	async findById(id: string) {
@@ -70,10 +72,18 @@ export class UserService {
 				currentPeriod.id,
 			);
 
-			// 5. 이번주 활동 정보 구성
+			// 5. 총 산책 거리 조회
+			const totalDistanceKm =
+				await this.scoreAcquisitionRepository.getTotalDistanceByUserAndPeriod(
+					userId,
+					currentPeriod.id,
+				);
+
+			// 6. 이번주 활동 정보 구성
 			currentWeekActivity = {
 				userWeekScore: userPeriodStatus.totalScore,
 				ranking: myRank.rankInTeam,
+				totalDistanceKm,
 				weekIndex: currentPeriod.weekIndex,
 				startDate: currentPeriod.startDate.toISOString(),
 				endDate: currentPeriod.endDate.toISOString(),
@@ -83,7 +93,7 @@ export class UserService {
 			currentWeekActivity = null;
 		}
 
-		// 6. 유저 정보 구성
+		// 7. 유저 정보 구성
 		const userInfo: MyPageUserDto = {
 			profileUrl: user.profileUrl || null,
 			userName: user.name,
@@ -92,7 +102,7 @@ export class UserService {
 			userTeam,
 		};
 
-		// 7. 응답 DTO 생성
+		// 8. 응답 DTO 생성
 		return new MyPageResponseDto({
 			user: userInfo,
 			currentWeekActivity,

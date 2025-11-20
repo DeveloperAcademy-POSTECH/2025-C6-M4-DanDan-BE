@@ -622,8 +622,8 @@ export class AnalyticsService {
         COUNT(*)::int as "scoreCount",
         COUNT(DISTINCT "userId")::int as "uniqueUsers"
       FROM score_acquisition
-      WHERE "acquiredAt" AT TIME ZONE 'UTC' >= $1::timestamp
-        AND "acquiredAt" AT TIME ZONE 'UTC' < ($2::timestamp + INTERVAL '1 day')
+      WHERE "acquiredAt" AT TIME ZONE 'UTC' >= ($1::date AT TIME ZONE 'UTC')
+  AND "acquiredAt" AT TIME ZONE 'UTC' < (($2::date + INTERVAL '1 day') AT TIME ZONE 'UTC')
       GROUP BY DATE("acquiredAt" AT TIME ZONE 'UTC'), EXTRACT(HOUR FROM "acquiredAt" AT TIME ZONE 'UTC')
       ORDER BY "activityDate", "hour"
     `,

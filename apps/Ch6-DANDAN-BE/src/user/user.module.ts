@@ -5,6 +5,7 @@ import { User } from "@user/entity/user.entity";
 import { UserRepository } from "@user/repository";
 import { UserService } from "@user/service/user.service";
 import { ConquestModule } from "@/conquest/conquest.module";
+import { ScoreModule } from "@/score/score.module";
 import { StorageModule } from "@/storage/storage.module";
 
 /**
@@ -17,6 +18,7 @@ import { StorageModule } from "@/storage/storage.module";
 		TypeOrmModule.forFeature([User]),
 		StorageModule,
 		ConquestModule, // ConquestService 사용을 위해 import
+		ScoreModule, // ScoreAcquisitionRepository 사용을 위해 import
 	],
 	providers: [UserRepository, UserService],
 	controllers: [UserController],

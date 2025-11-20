@@ -53,6 +53,12 @@ export class CurrentWeekActivityDto {
 	ranking!: number;
 
 	@ApiProperty({
+		description: "이번주 총 산책 거리 (km)",
+		example: 12.5,
+	})
+	totalDistanceKm!: number;
+
+	@ApiProperty({
 		description: "주차 번호",
 		example: 5,
 	})

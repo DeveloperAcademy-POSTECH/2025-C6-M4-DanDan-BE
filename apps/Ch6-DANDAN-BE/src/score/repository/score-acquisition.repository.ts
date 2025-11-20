@@ -73,10 +73,32 @@ export class ScoreAcquisitionRepository {
 		const result = await this.repo
 			.createQueryBuilder("sa")
 			.select("COALESCE(SUM(sa.points), 0)", "totalPoints")
-			.where("sa.user_id = :userId", { userId })
-			.andWhere("DATE(sa.acquired_at) = DATE(:date)", { date })
+			.where("sa.userId = :userId", { userId })
+			.andWhere("DATE(sa.acquiredAt) = DATE(:date)", { date })
 			.getRawOne<{ totalPoints: string }>();
 
 		return Number.parseInt(result?.totalPoints || "0", 10);
+	}
+
+	/**
+	 * 사용자의 특정 기간 총 산책 거리 조회
+	 * @param userId 사용자 ID
+	 * @param periodId 정복전 기간 ID
+	 * @returns 해당 기간의 총 산책 거리 (km)
+	 */
+	async getTotalDistanceByUserAndPeriod(
+		userId: string,
+		periodId: string,
+	): Promise<number> {
+		const result = await this.repo
+			.createQueryBuilder("sa")
+			.innerJoin("zone", "z", "z.id = sa.zoneId")
+			.select("COALESCE(SUM(z.distanceKm), 0)", "totalDistance")
+			.where("sa.userId = :userId", { userId })
+			.andWhere("sa.periodId = :periodId", { periodId })
+			.andWhere("z.distanceKm IS NOT NULL")
+			.getRawOne<{ totalDistance: string }>();
+
+		return Number.parseFloat(result?.totalDistance || "0");
 	}
 }
