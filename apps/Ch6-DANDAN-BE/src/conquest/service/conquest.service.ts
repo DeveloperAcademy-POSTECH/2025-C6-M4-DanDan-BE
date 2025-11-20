@@ -636,8 +636,9 @@ export class ConquestService {
 	): Promise<HistoryResponseDto> {
 		// 1. 현재 진행 중인 주차 정보 조회
 		let currentWeek: CurrentWeekHistoryDto | null = null;
+		let currentPeriod: ConquestPeriod | null = null;
 		try {
-			const currentPeriod = await this.getCurrentPeriod();
+			currentPeriod = await this.getCurrentPeriod();
 			const userPeriodStatus =
 				await this.userPeriodStatusRepository.findByUserAndPeriod(
 					userId,
@@ -647,9 +648,11 @@ export class ConquestService {
 			if (userPeriodStatus) {
 				const myRank = await this.getMyRank(userId, currentPeriod.id);
 
+				// totalDistanceKm은 배치 쿼리 후 추가
 				currentWeek = {
 					userWeekScore: userPeriodStatus.totalScore,
 					ranking: myRank.rankInTeam,
+					totalDistanceKm: 0, // 임시값, 배치 쿼리 후 업데이트
 					weekIndex: currentPeriod.weekIndex,
 					startDate: currentPeriod.startDate.toISOString(),
 					endDate: currentPeriod.endDate.toISOString(),
@@ -670,11 +673,34 @@ export class ConquestService {
 				offset,
 			);
 
-		// 3. PastWeekHistoryDto 변환
+		// 3. 모든 periodId 수집 (배치 거리 조회용)
+		const periodIds: string[] = [];
+		if (currentPeriod) {
+			periodIds.push(currentPeriod.id);
+		}
+		const pastPeriodIds = rankSnapshots
+			.map((s) => s.periodId)
+			.filter((id): id is string => id !== null && id !== undefined);
+		periodIds.push(...pastPeriodIds);
+
+		// 4. 배치 쿼리: 모든 주기의 총 산책 거리 조회
+		const distanceMap =
+			await this.scoreAcquisitionRepository.getTotalDistanceByUserAndPeriods(
+				userId,
+				periodIds,
+			);
+
+		// 5. currentWeek에 총 거리 추가
+		if (currentWeek && currentPeriod) {
+			currentWeek.totalDistanceKm = distanceMap.get(currentPeriod.id) || 0;
+		}
+
+		// 6. PastWeekHistoryDto 변환 (총 거리 포함)
 		const pastWeeksData: PastWeekHistoryDto[] = rankSnapshots.map(
 			(snapshot) => ({
 				weekScore: snapshot.finalScore,
 				rank: snapshot.rankInTeam,
+				totalDistanceKm: distanceMap.get(snapshot.periodId) || 0,
 				weekIndex: snapshot.period?.weekIndex || 0,
 				startDate: snapshot.period?.startDate?.toISOString() || "",
 				endDate: snapshot.period?.endDate?.toISOString() || "",
@@ -683,7 +709,7 @@ export class ConquestService {
 			}),
 		);
 
-		// 4. 페이지네이션 메타데이터 계산
+		// 7. 페이지네이션 메타데이터 계산
 		const totalPages = Math.ceil(total / limit);
 		const hasNext = page < totalPages;
 		const hasPrev = page > 1;
@@ -697,7 +723,7 @@ export class ConquestService {
 		pastWeeks.hasNext = hasNext;
 		pastWeeks.hasPrev = hasPrev;
 
-		// 5. 응답 DTO 반환
+		// 8. 응답 DTO 반환
 		return new HistoryResponseDto({
 			currentWeek,
 			pastWeeks,

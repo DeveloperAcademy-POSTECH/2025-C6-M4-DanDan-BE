@@ -101,4 +101,34 @@ export class ScoreAcquisitionRepository {
 
 		return Number.parseFloat(result?.totalDistance || "0");
 	}
+
+	/**
+	 * 사용자의 여러 기간 총 산책 거리 일괄 조회 (배치 쿼리)
+	 * @param userId 사용자 ID
+	 * @param periodIds 정복전 기간 ID 배열
+	 * @returns Map<periodId, totalDistanceKm>
+	 */
+	async getTotalDistanceByUserAndPeriods(
+		userId: string,
+		periodIds: string[],
+	): Promise<Map<string, number>> {
+		if (periodIds.length === 0) {
+			return new Map();
+		}
+
+		const results = await this.repo
+			.createQueryBuilder("sa")
+			.innerJoin("zone", "z", "z.id = sa.zoneId")
+			.select("sa.periodId", "periodId")
+			.addSelect("COALESCE(SUM(z.distanceKm), 0)", "totalDistance")
+			.where("sa.userId = :userId", { userId })
+			.andWhere("sa.periodId IN (:...periodIds)", { periodIds })
+			.andWhere("z.distanceKm IS NOT NULL")
+			.groupBy("sa.periodId")
+			.getRawMany<{ periodId: string; totalDistance: string }>();
+
+		return new Map(
+			results.map((r) => [r.periodId, Number.parseFloat(r.totalDistance) || 0]),
+		);
+	}
 }
