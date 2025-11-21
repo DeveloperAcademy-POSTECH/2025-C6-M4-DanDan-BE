@@ -6,6 +6,12 @@ import { ApiProperty } from "@nestjs/swagger";
  */
 export class CurrentWeekHistoryDto {
 	@ApiProperty({
+		description: "정복전 주기 ID",
+		example: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	periodId!: string;
+
+	@ApiProperty({
 		description: "이번주 내 점수 (주간별 총 획득량)",
 		example: 42,
 	})
@@ -52,6 +58,12 @@ export class CurrentWeekHistoryDto {
  * 과거 주차 히스토리 DTO
  */
 export class PastWeekHistoryDto {
+	@ApiProperty({
+		description: "정복전 주기 ID",
+		example: "123e4567-e89b-12d3-a456-426614174000",
+	})
+	periodId!: string;
+
 	@ApiProperty({
 		description: "과거 주간별 점수 (주간별 총 획득량)",
 		example: 58,

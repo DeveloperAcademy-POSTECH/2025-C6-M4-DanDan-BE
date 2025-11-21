@@ -47,6 +47,7 @@ import {
 	TeamStatsResponseDto,
 	TeamsRankingResponseDto,
 	UploadMapResponseDto,
+	UserZoneScoresResponseDto,
 	ZoneDetailResponseDto,
 	ZoneStatusDto,
 } from "../dto";
@@ -502,6 +503,34 @@ export class ConquestController {
 			page,
 			limit,
 		);
+	}
+
+	@Get("users/zone-scores")
+	@ApiBearerAuth("access-token")
+	@ApiOperation({
+		summary: "사용자 구역별 점수 조회",
+		description:
+			"특정 정복전 기간에서 사용자가 각 구역에서 획득한 점수를 조회합니다. " +
+			"전체 15개 구역에 대한 점수를 반환하며, 점수가 없는 구역은 0으로 표시됩니다.",
+	})
+	@ApiQuery({
+		name: "periodId",
+		required: false,
+		description: "정복전 기간 ID (미제공 시 현재 기간)",
+	})
+	@ApiOkResponseData(UserZoneScoresResponseDto, "구역별 점수 조회 성공")
+	@ApiErrorResponseData(401, "인증이 필요합니다")
+	@ApiErrorResponseData(404, "정복전 기간을 찾을 수 없습니다")
+	async getUserZoneScores(
+		@CurrentUser() user: { id: string },
+		@Query("periodId") periodId?: string,
+	): Promise<UserZoneScoresResponseDto> {
+		const zoneScores = await this.conquestService.getUserZoneScores(
+			user.id,
+			periodId,
+		);
+
+		return new UserZoneScoresResponseDto(zoneScores);
 	}
 
 	@Get("my-map")

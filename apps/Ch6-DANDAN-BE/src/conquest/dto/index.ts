@@ -10,5 +10,6 @@ export * from "./team-response.dto";
 export * from "./team-stats-response.dto";
 export * from "./teams-ranking-response.dto";
 export * from "./upload-map-response.dto";
+export * from "./user-zone-scores-response.dto";
 export * from "./zone-conquest-status-response.dto";
 export * from "./zone-detail-status-response.dto";

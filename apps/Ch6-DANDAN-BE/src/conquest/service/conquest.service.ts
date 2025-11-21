@@ -650,6 +650,7 @@ export class ConquestService {
 
 				// totalDistanceKm은 배치 쿼리 후 추가
 				currentWeek = {
+					periodId: currentPeriod.id,
 					userWeekScore: userPeriodStatus.totalScore,
 					ranking: myRank.rankInTeam,
 					totalDistanceKm: 0, // 임시값, 배치 쿼리 후 업데이트
@@ -698,6 +699,7 @@ export class ConquestService {
 		// 6. PastWeekHistoryDto 변환 (총 거리 포함)
 		const pastWeeksData: PastWeekHistoryDto[] = rankSnapshots.map(
 			(snapshot) => ({
+				periodId: snapshot.periodId,
 				weekScore: snapshot.finalScore,
 				rank: snapshot.rankInTeam,
 				totalDistanceKm: distanceMap.get(snapshot.periodId) || 0,
@@ -1294,6 +1296,48 @@ export class ConquestService {
 			startDate: currentPeriod.startDate,
 			endDate: currentPeriod.endDate,
 		});
+	}
+
+	/**
+	 * 사용자의 구역별 점수 조회
+	 * @param userId 사용자 ID
+	 * @param periodId 정복전 기간 ID (optional - 미제공 시 현재 기간)
+	 * @returns 구역별 점수 목록 (전체 15개 구역 포함, zoneId 순 정렬)
+	 */
+	async getUserZoneScores(
+		userId: string,
+		periodId?: string,
+	): Promise<{ zoneId: number; totalScore: number }[]> {
+		// 1. periodId 처리 (없으면 현재 기간 사용)
+		const targetPeriodId = periodId || (await this.getCurrentPeriod()).id;
+
+		// 2. 사용자의 점수 획득 내역 조회
+		const scoreAcquisitions =
+			await this.scoreAcquisitionRepository.findByUserAndPeriod(
+				userId,
+				targetPeriodId,
+			);
+
+		// 3. zoneId별로 점수 집계
+		const zoneScoresMap = new Map<number, number>();
+		for (const acquisition of scoreAcquisitions) {
+			const currentScore = zoneScoresMap.get(acquisition.zoneId) || 0;
+			zoneScoresMap.set(acquisition.zoneId, currentScore + acquisition.points);
+		}
+
+		// 4. 전체 구역 정보 조회 (15개 구역)
+		const allZones = await this.zoneService.getAllZones();
+
+		// 5. 전체 구역에 대해 점수 매핑 (0점 구역 포함)
+		const zoneScores = allZones.map((zone) => ({
+			zoneId: zone.id,
+			totalScore: zoneScoresMap.get(zone.id) || 0,
+		}));
+
+		// 6. zoneId 순으로 정렬
+		zoneScores.sort((a, b) => a.zoneId - b.zoneId);
+
+		return zoneScores;
 	}
 
 	private getRankingEntryDto(ups: UserPeriodStatus[], offset: number) {
