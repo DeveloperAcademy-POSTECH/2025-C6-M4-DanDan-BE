@@ -9,7 +9,7 @@ import { DataSource } from "typeorm";
 
 /**
  * UserPeriodStatus Seeder
- * 테스트 사용자 100명을 Blue(50명), Yellow(50명) 팀에 배정하고 점수 부여
+ * 테스트 사용자 30명을 Blue(15명), Yellow(15명) 팀에 배정하고 점수 부여
  *
  * 실행 환경: SEED_TEST_DATA=true 일 때만 실행
  */
@@ -22,7 +22,7 @@ export class UserPeriodStatusSeeder {
 
 		// 이미 UserPeriodStatus가 존재하는지 확인
 		const existingCount = await upsRepository.count();
-		if (existingCount >= 100) {
+		if (existingCount >= 30) {
 			console.log(
 				"✅ UserPeriodStatus already exist. Skipping status seeding.",
 			);
@@ -41,10 +41,10 @@ export class UserPeriodStatusSeeder {
 
 		// 2. Blue, Yellow 팀 조회
 		const blueTeam = await teamRepository.findOne({
-			where: { teamName: "blue" },
+			where: { teamName: "Blue" },
 		});
 		const yellowTeam = await teamRepository.findOne({
-			where: { teamName: "yellow" },
+			where: { teamName: "Yellow" },
 		});
 
 		if (!blueTeam || !yellowTeam) {
@@ -57,21 +57,21 @@ export class UserPeriodStatusSeeder {
 			order: { createdAt: "ASC" },
 		});
 
-		if (users.length < 100) {
-			console.log(`❌ Not enough users (${users.length}). Need 100.`);
+		if (users.length < 30) {
+			console.log(`❌ Not enough users (${users.length}). Need 30.`);
 			return;
 		}
 
-		// 4. 사용자를 섞어서 50:50으로 팀 배정
+		// 4. 사용자를 섞어서 15:15으로 팀 배정
 		const shuffledUsers = this.shuffleArray([...users]);
-		const blueUsers = shuffledUsers.slice(0, 50);
-		const yellowUsers = shuffledUsers.slice(50, 100);
+		const blueUsers = shuffledUsers.slice(0, 15);
+		const yellowUsers = shuffledUsers.slice(15, 30);
 
 		// 5. 점수 분포 생성 (다양한 점수 범위)
 		const userPeriodStatuses: Partial<UserPeriodStatus>[] = [];
 		const now = new Date();
 
-		// Blue 팀 50명 (점수: 1~100 랜덤)
+		// Blue 팀 15명 (점수: 1~100 랜덤)
 		for (let i = 0; i < blueUsers.length; i++) {
 			const score = this.getRandomScore(i, blueUsers.length);
 			userPeriodStatuses.push({
@@ -87,7 +87,7 @@ export class UserPeriodStatusSeeder {
 			});
 		}
 
-		// Yellow 팀 50명 (점수: 1~100 랜덤)
+		// Yellow 팀 15명 (점수: 1~100 랜덤)
 		for (let i = 0; i < yellowUsers.length; i++) {
 			const score = this.getRandomScore(i, yellowUsers.length);
 			userPeriodStatuses.push({
@@ -118,8 +118,8 @@ export class UserPeriodStatusSeeder {
 		console.log(
 			`✅ Successfully seeded ${createdStatuses.length} user period statuses`,
 		);
-		console.log(`   - Blue 팀: 50명, 총점 ${blueTotal}`);
-		console.log(`   - Yellow 팀: 50명, 총점 ${yellowTotal}`);
+		console.log(`   - Blue 팀: 15명, 총점 ${blueTotal}`);
+		console.log(`   - Yellow 팀: 15명, 총점 ${yellowTotal}`);
 		console.log(`   - Period: ${activePeriod.id}`);
 	}
 

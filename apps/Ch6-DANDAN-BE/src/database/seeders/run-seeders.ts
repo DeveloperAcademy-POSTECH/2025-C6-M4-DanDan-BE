@@ -12,8 +12,8 @@ import { ZoneTeamScoreSeeder } from "./zone-team-score.seeder";
  * 테스트 데이터 시딩 트리거
  *
  * SEED_TEST_DATA=true 환경변수가 설정되면 테스트 데이터도 함께 시딩됩니다.
- * - 100명의 테스트 사용자 (한국인 이름)
- * - Blue/Yellow 팀 배정 (50:50)
+ * - 30명의 테스트 사용자 (한국인 이름)
+ * - Blue/Yellow 팀 배정 (15:15)
  * - 구역별 점수 (9:6 점령 비율)
  */
 const SEED_TEST_DATA = process.env.SEED_TEST_DATA === "true";
@@ -32,7 +32,7 @@ const SEED_TEST_DATA = process.env.SEED_TEST_DATA === "true";
  * 3. ConquestPeriod (첫 번째 기간)
  *
  * [테스트 데이터 시더] (SEED_TEST_DATA=true)
- * 4. User (100명 테스트 사용자)
+ * 4. User (30명 테스트 사용자)
  * 5. UserPeriodStatus (팀 배정 및 점수)
  * 6. ZoneTeamScore (구역별 팀 점수, 9:6 점령)
  * 7. ZoneConquestStatus (구역별 선두 팀 결정)
@@ -79,8 +79,8 @@ async function runSeeders() {
 			console.log("─".repeat(50));
 			console.log("🧪 Running test data seeders...\n");
 
-			// 4. User Seeder 실행 (100명 테스트 사용자)
-			console.log("📦 [4/7] Running User Seeder (100 test users)...");
+			// 4. User Seeder 실행 (30명 테스트 사용자)
+			console.log("📦 [4/7] Running User Seeder (30 test users)...");
 			const userSeeder = new UserSeeder();
 			await userSeeder.run(AppDataSource);
 			console.log("");

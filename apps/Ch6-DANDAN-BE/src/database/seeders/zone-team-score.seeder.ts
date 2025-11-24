@@ -43,10 +43,10 @@ export class ZoneTeamScoreSeeder {
 
 		// 2. Blue, Yellow 팀 조회
 		const blueTeam = await teamRepository.findOne({
-			where: { teamName: "blue" },
+			where: { teamName: "Blue" },
 		});
 		const yellowTeam = await teamRepository.findOne({
-			where: { teamName: "yellow" },
+			where: { teamName: "Yellow" },
 		});
 
 		if (!blueTeam || !yellowTeam) {
