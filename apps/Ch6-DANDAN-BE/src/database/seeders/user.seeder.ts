@@ -2,11 +2,11 @@ import { User } from "@user/entity/user.entity";
 import { DataSource } from "typeorm";
 
 /**
- * 실제 한국인 이름 100개
+ * 실제 한국인 이름 30개
  * 남녀 혼합, 실제 많이 사용되는 이름들
  */
 const KOREAN_NAMES = [
-	// 남성 이름 (50개)
+	// 남성 이름 (15개)
 	"류건호",
 	"진서진",
 	"구태양",
@@ -22,7 +22,7 @@ const KOREAN_NAMES = [
 	"설재민",
 	"빈우석",
 	"부민혁",
-	// 여성 이름 (50개)
+	// 여성 이름 (15개)
 	"김서연",
 	"이하은",
 	"박지우",
@@ -42,7 +42,7 @@ const KOREAN_NAMES = [
 
 /**
  * User Seeder
- * 테스트용 사용자 100명 생성
+ * 테스트용 사용자 30명 생성
  *
  * 실행 환경: SEED_TEST_DATA=true 일 때만 실행
  */
@@ -57,7 +57,7 @@ export class UserSeeder {
 			return;
 		}
 
-		// 100명의 테스트 사용자 생성
+		// 30명의 테스트 사용자 생성
 		const users = KOREAN_NAMES.map((name) => ({
 			name,
 			isGuest: true,
