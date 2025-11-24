@@ -86,9 +86,9 @@ export class ZoneTeamScoreSeeder {
 		for (const zone of zones) {
 			const isBlueWinning = blueWinningZones.includes(zone.id);
 
-			// 우세팀: 50~100점, 열세팀: 10~49점 (점령 확실히 구분)
-			const winnerScore = Math.floor(Math.random() * 51) + 50; // 50~100
-			const loserScore = Math.floor(Math.random() * 40) + 10; // 10~49
+			// 우세팀: 26~50점, 열세팀: 10~25점 (점령 확실히 구분)
+			const winnerScore = Math.floor(Math.random() * 25) + 26; // 26~50
+			const loserScore = Math.floor(Math.random() * 16) + 10; // 10~25
 
 			// Blue 팀 점수
 			zoneTeamScores.push({

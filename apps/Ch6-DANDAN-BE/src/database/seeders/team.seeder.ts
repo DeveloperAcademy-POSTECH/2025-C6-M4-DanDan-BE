@@ -21,14 +21,14 @@ export class TeamSeeder {
 		// 팀 데이터
 		const teams = [
 			{
-				teamName: "blue",
+				teamName: "Blue",
 				teamColor: "#4A90E2",
 				description: "청팀",
 			},
 			{
-				teamName: "yellow",
+				teamName: "Yellow",
 				teamColor: "#F5A623",
-				description: "황팀",
+				description: "노랑팀",
 			},
 		];
 
