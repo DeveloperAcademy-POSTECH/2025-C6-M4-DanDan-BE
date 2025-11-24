@@ -130,6 +130,9 @@ jobs:
           PUBLIC_BASE_URL=${{ vars.PUBLIC_BASE_URL }}
           NGINX_SSL_CERT_PATH=${{ vars.NGINX_SSL_CERT_PATH }}
           NGINX_SSL_KEY_PATH=${{ vars.NGINX_SSL_KEY_PATH }}
+
+          # ================= TEST Seeding =====================
+          SEED_TEST_DATA=${{ vars.SEED_TEST_DATA }}
           EOF
 
       - name: Mask sensitive values (defense in depth)

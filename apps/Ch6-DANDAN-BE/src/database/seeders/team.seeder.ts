@@ -3,7 +3,7 @@ import { DataSource } from "typeorm";
 
 /**
  * Team Seeder
- * 백팀(White)과 청팀(Blue) 마스터 데이터 생성
+ * 청팀(Blue)과 황팀(Yellow) 마스터 데이터 생성
  *
  * 실행 환경: development, production 모두
  */
@@ -21,14 +21,14 @@ export class TeamSeeder {
 		// 팀 데이터
 		const teams = [
 			{
-				teamName: "white",
-				teamColor: "#FFFFFF",
-				description: "백팀",
-			},
-			{
 				teamName: "blue",
 				teamColor: "#4A90E2",
 				description: "청팀",
+			},
+			{
+				teamName: "yellow",
+				teamColor: "#F5A623",
+				description: "황팀",
 			},
 		];
 
