@@ -416,7 +416,7 @@ export class ConquestController {
 		const paginatedResult = await this.conquestService.getOverallRanking(
 			targetPeriodId,
 			1,
-			100,
+			300,
 		);
 
 		// RankingEntryDto가 이미 올바른 형식이므로 직접 사용
